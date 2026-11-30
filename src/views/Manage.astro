@@ -1,0 +1,94 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import type { Lang } from '../i18n';
+const { lang } = Astro.props as { lang: Lang };
+const en = lang === 'en';
+const L = en ? {
+  eb: 'Your booking', loading: 'Loading your booking…', notFound: 'We can’t find this booking. Check the link in your email or write to us.',
+  when: 'When', guests: 'Guests', total: 'Paid', status: 'Status', st: { paid: 'Confirmed', cancelled: 'Cancelled', hold: 'Awaiting payment', expired: 'Not completed' },
+  refundable: (h: number) => `You are more than ${h} hours before the start: cancelling now gives you a full refund to your card.`,
+  noRefund: (h: number) => `We are inside the ${h}-hour window, so cancelling is not refundable. You can still pass your seat to a friend: reply to the confirmation email with their name.`,
+  started: 'This tasting has already started or taken place.', cancelBtn: 'Cancel my booking', cancelNoRefund: 'Cancel without refund', confirm: 'Are you sure? This cannot be undone.', yes: 'Yes, cancel', no: 'Keep my booking',
+  done: (r: string) => r ? `Cancelled. We are refunding ${r}; it usually arrives within 5–10 business days. A confirmation is on its way by email.` : 'Cancelled. Your seat is free again for someone else. A confirmation is on its way by email.',
+  already: 'This booking is cancelled.', help: 'Allergies, a name change or questions? Write to us', err: 'Something went wrong. Please try again or write to us.', demo: 'Preview with sample data: on the real site this page opens from the link in the emails.',
+} : {
+  eb: 'La tua prenotazione', loading: 'Carichiamo la tua prenotazione…', notFound: 'Non troviamo questa prenotazione. Controlla il link nell’email o scrivici.',
+  when: 'Quando', guests: 'Persone', total: 'Pagato', status: 'Stato', st: { paid: 'Confermata', cancelled: 'Cancellata', hold: 'In attesa di pagamento', expired: 'Non completata' },
+  refundable: (h: number) => `Mancano più di ${h} ore: se cancelli ora ti rimborsiamo tutto sulla carta.`,
+  noRefund: (h: number) => `Siamo dentro le ${h} ore, quindi la cancellazione non prevede rimborso. Puoi però cedere il posto a un amico: rispondi all’email di conferma con il suo nome.`,
+  started: 'Questa degustazione è già iniziata o passata.', cancelBtn: 'Cancella la prenotazione', cancelNoRefund: 'Cancella senza rimborso', confirm: 'Sei sicuro? Non si può annullare.', yes: 'Sì, cancella', no: 'Tengo la prenotazione',
+  done: (r: string) => r ? `Cancellata. Ti rimborsiamo ${r}: di solito arriva in 5–10 giorni lavorativi. Ti arriva anche un’email di conferma.` : 'Cancellata. Il posto torna libero per qualcun altro. Ti arriva anche un’email di conferma.',
+  already: 'Questa prenotazione è cancellata.', help: 'Allergie, cambio nome o domande? Scrivici', err: 'Qualcosa non ha funzionato. Riprova o scrivici.', demo: 'Anteprima con dati di esempio: sul sito vero questa pagina si apre dal link nelle email.',
+};
+const strings = { ...L, refundable: L.refundable(48), noRefund: L.noRefund(48), doneR: L.done('§'), done0: L.done('') };
+---
+<Base lang={lang} page="manage" title={en ? 'Manage your booking · Koccio' : 'Gestisci la prenotazione · Koccio'} description={en ? 'View or cancel your Koccio booking.' : 'Vedi o cancella la tua prenotazione da Koccio.'} noindex>
+  <section class="sec wash phead">
+    <div class="wrap" style="max-width:760px">
+      <p class="eb">{L.eb}</p>
+      <h1 class="h2" data-title>{en ? 'Wine tasting' : 'Degustazione di vini'}</h1>
+      <div data-manage data-lang={lang} data-s={JSON.stringify(strings)}>
+        <p class="body" data-msg style="margin-top:24px">{L.loading}</p>
+        <dl class="dl" data-dl hidden></dl>
+        <div data-acts style="margin-top:32px"></div>
+      </div>
+      <p class="body" style="margin-top:40px"><a href={`mailto:${site.email}`}>{L.help}</a></p>
+    </div>
+  </section>
+</Base>
+<script>
+  const root = document.querySelector<HTMLElement>('[data-manage]')!;
+  const S = JSON.parse(root.dataset.s!);
+  const lang = root.dataset.lang!;
+  const q = new URLSearchParams(location.search);
+  const id = q.get('b'), t = q.get('t');
+  const msg = root.querySelector<HTMLElement>('[data-msg]')!, dl = root.querySelector<HTMLElement>('[data-dl]')!, acts = root.querySelector<HTMLElement>('[data-acts]')!;
+  const eur = (c: number) => '€' + (c / 100).toFixed(c % 100 ? 2 : 0);
+  const fmt = (d: string) => new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'));
+  let demo = false;
+  function demoBooking() {
+    const d = new Date(Date.now() + 5 * 86400000); while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);
+    return { name: 'Giulia', date: d.toISOString().slice(0, 10), time: '18:00', people: 2, amount_cents: 8000, status: 'paid', refunded_cents: 0, canCancel: true, refundable: true, refundHours: 48 };
+  }
+  function show(b: any, note = '') {
+    dl.hidden = false;
+    dl.innerHTML = '';
+    const rows: [string, string][] = [[S.when, fmt(b.date) + ', ' + b.time], [S.guests, String(b.people)], [S.total, eur(b.amount_cents)], [S.status, S.st[b.status] || b.status]];
+    for (const [k, v] of rows) { const d = document.createElement('div'); const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; d.append(dt, dd); dl.append(d); }
+    acts.innerHTML = '';
+    msg.textContent = note || (b.status === 'cancelled' ? S.already : !b.canCancel ? (b.status === 'paid' ? S.started : '') : b.refundable ? S.refundable : S.noRefund);
+    if (demo) msg.textContent += ' ' + S.demo;
+    if (b.status === 'paid' && b.canCancel) {
+      const btn = document.createElement('button'); btn.className = 'cta ol'; btn.type = 'button'; btn.textContent = b.refundable ? S.cancelBtn : S.cancelNoRefund;
+      btn.onclick = () => confirmBox(b); acts.append(btn);
+    }
+  }
+  function confirmBox(b: any) {
+    acts.innerHTML = '';
+    const p = document.createElement('p'); p.className = 'body'; p.textContent = S.confirm;
+    const row = document.createElement('div'); row.className = 'acts'; row.style.marginTop = '18px';
+    const y = document.createElement('button'); y.className = 'cta'; y.type = 'button'; y.textContent = S.yes;
+    const n = document.createElement('button'); n.className = 'cta ol'; n.type = 'button'; n.textContent = S.no;
+    n.onclick = () => show(b);
+    y.onclick = async () => {
+      y.disabled = true;
+      if (demo) { const r = b.refundable ? b.amount_cents : 0; show({ ...b, status: 'cancelled', canCancel: false }, r ? S.doneR.replace('§', eur(r)) : S.done0); return; }
+      try {
+        const res = await fetch('/api/manage', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ b: id, t, acceptNoRefund: !b.refundable }) });
+        const j = await res.json();
+        if (!res.ok) { show(j.status ? j : b, S.err); return; }
+        show({ ...j, status: 'cancelled', canCancel: false }, j.refunded_cents ? S.doneR.replace('§', eur(j.refunded_cents)) : S.done0);
+      } catch { show(b, S.err); }
+    };
+    row.append(y, n); acts.append(p, row);
+  }
+  (async () => {
+    try {
+      const res = await fetch(`/api/manage?b=${encodeURIComponent(id ?? '')}&t=${encodeURIComponent(t ?? '')}`);
+      if (res.status === 404 && res.headers.get('content-type')?.includes('json')) { msg.textContent = S.notFound; return; }
+      if (!res.ok) throw new Error();
+      show(await res.json());
+    } catch { demo = true; show(demoBooking()); }
+  })();
+</script>

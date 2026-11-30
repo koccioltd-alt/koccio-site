@@ -1,0 +1,142 @@
+---
+import Base from '../layouts/Base.astro';
+import BookingForm from '../components/BookingForm.astro';
+import site from '../data/site.json';
+import exps from '../data/experiences.json';
+import { t, type Lang, type RouteKey } from '../i18n';
+const { lang, id, page } = Astro.props as { lang: Lang; id: keyof typeof exps; page: RouteKey };
+const e = exps[id];
+const s = t[lang];
+const en = lang === 'en';
+const base = Astro.site!.origin;
+const termsHref = en ? '/booking-terms' : '/it/condizioni';
+const tiers = (e as any).tiers as { id: string; price: number; name: { en: string; it: string }; desc: { en: string; it: string } }[];
+const hi = Math.max(...tiers.map((x) => x.price));
+const faq = en ? [
+  ['Do I need to know about wine?', 'Not at all. Your host walks you through every glass: where it comes from, who made it and what to look for. Curiosity is enough.'],
+  ['What is included?', 'A starter, a main and a dessert per person, served with the wines of the path you choose. Everything else (extra drinks, water, coffee) is not included.'],
+  ['Can I come alone?', 'Of course. You share the table with other guests, and by the second glass everyone is swapping notes.'],
+  ['How long is it?', `${e.duration.en}. Sessions start at ${e.slots.join(' and ')}, Monday to Friday.`],
+  ['Allergies or dietary needs?', 'Tell us when you book or reply to the confirmation email. We will let you know before the day if something can’t be adapted.'],
+  ['What if I can’t make it?', 'Cancel from the link in your email up to 48 hours before for a full refund. After that we can’t refund, but you can send a friend in your place. The day before we send you a reminder with the same link.'],
+  ['How do I find you?', 'Triq Santa Luċija is one of Valletta’s stepped streets: come on foot and look for the open blue door. Access is by steps only.'],
+  ['Minimum age?', '18+. We ask for ID if in doubt.'],
+  ['Private group or company?', 'For more than 10 people or a private session, write to us and we will find a date.'],
+] : [
+  ['Devo sapere di vino?', 'Per niente. Chi conduce ti accompagna in ogni calice: da dove arriva, chi l’ha fatto e cosa cercare. Basta la curiosità.'],
+  ['Cosa è incluso?', 'Uno starter, un main e un dolce a persona, con i vini del percorso che scegli. Tutto il resto (bevande extra, acqua, caffè) non è incluso.'],
+  ['Posso venire da solo?', 'Certo. Condividi il tavolo con altri ospiti e al secondo calice ci si scambia già le impressioni.'],
+  ['Quanto dura?', `${e.duration.it}. Si parte alle ${e.slots.join(' e alle ')}, dal lunedì al venerdì.`],
+  ['Allergie o esigenze alimentari?', 'Diccelo quando prenoti o rispondi all’email di conferma. Ti avvisiamo prima se qualcosa non si può adattare.'],
+  ['E se non posso venire?', 'Cancella dal link nell’email fino a 48 ore prima e ti rimborsiamo tutto. Dopo non possiamo rimborsare, ma puoi mandare un amico al tuo posto. Il giorno prima ti mandiamo un promemoria con lo stesso link.'],
+  ['Come vi trovo?', 'Triq Santa Luċija è una delle strade a gradini di La Valletta: vieni a piedi e cerca la porta blu aperta. Accesso solo a gradini.'],
+  ['Età minima?', '18+. Nel dubbio chiediamo un documento.'],
+  ['Gruppo privato o aziendale?', 'Per più di 10 persone o una sessione privata scrivici e troviamo una data.'],
+];
+const schema = [
+  { '@context': 'https://schema.org', '@type': 'Product', name: e.title[lang], description: e.metaDescription[lang], image: base + '/assets/img/wine-pour.jpg', brand: { '@type': 'Brand', name: 'Koccio' },
+    offers: { '@type': 'AggregateOffer', lowPrice: e.price, highPrice: hi, offerCount: tiers.length, priceCurrency: e.currency, availability: 'https://schema.org/InStock', url: base + e.path[lang] } },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+  { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Koccio', item: base + (en ? '/' : '/it') },
+    { '@type': 'ListItem', position: 2, name: e.title[lang], item: base + e.path[lang] } ] },
+];
+---
+<Base lang={lang} page={page} title={e.metaTitle[lang]} description={e.metaDescription[lang]} schema={schema}>
+  <section class="sec wash-r phead">
+    <div class="wrap two wt">
+      <div>
+        <p class="eb">{e.kicker[lang]} · €{e.price}–{hi} {s.perPerson}</p>
+        <h1 class="h2">{en ? <>Wine and dinner on the <em>steps.</em></> : <>Vino e cena sui <em>gradini.</em></>}</h1>
+        <p class="body" style="margin-top:24px">{e.intro[lang]}</p>
+        <dl class="dl">
+          <div><dt>{s.price}</dt><dd>{tiers.map((x) => `€${x.price}`).join(" · ")} {s.perPerson}</dd></div>
+          <div><dt>{en ? 'When' : 'Quando'}</dt><dd>{en ? 'Mon–Fri' : 'Lun–ven'} · {e.slots.join(' / ')}</dd></div>
+          <div><dt>{s.duration}</dt><dd>{e.duration[lang]}</dd></div>
+          <div><dt>{en ? 'Seats' : 'Posti'}</dt><dd>{en ? `Max ${e.capacityPerSlot} per session` : `Max ${e.capacityPerSlot} per turno`}</dd></div>
+        </dl>
+        <p class="acts"><a class="cta" href="#book">{en ? 'Choose a date' : 'Scegli la data'} <span class="ar" aria-hidden="true">→</span></a> <a class="cta ol" href="#video">{en ? 'Watch the pour' : 'Guarda il video'}</a></p>
+      </div>
+      <figure class="vid" id="video">
+        <video autoplay muted loop playsinline preload="metadata" poster="/assets/img/wine-pour.jpg" aria-label={en ? 'Wine being poured at Koccio' : 'Vino versato da Koccio'}>
+          <source src="/assets/media/wine-pour.mp4" type="video/mp4" />
+        </video>
+        <button class="vbtn" type="button" data-vtoggle data-play={en ? 'Play' : 'Play'} data-pause={en ? 'Pause' : 'Pausa'}>{en ? 'Pause' : 'Pausa'}</button>
+      </figure>
+    </div>
+  </section>
+
+  <section class="sec wash-l" id="paths">
+    <div class="wrap">
+      <p class="eb">{en ? 'Choose your path' : 'Scegli il percorso'}</p>
+      <h2 class="h2">{en ? <>Three paths, <em>one table.</em></> : <>Tre percorsi, <em>un tavolo.</em></>}</h2>
+      <div class="tcards">{tiers.map((t) => (
+        <button type="button" class="tcard card" data-r data-tier={t.id}>
+          <p class="tp">€{t.price}<small>{s.perPerson}</small></p>
+          <h3>{t.name[lang]}</h3>
+          <p>{t.desc[lang]}</p>
+          <span class="tl">{en ? 'Book this path' : 'Prenota questo'} →</span>
+        </button>
+      ))}</div>
+      <div class="incl">
+        <span>{en ? 'Starter' : 'Starter'}</span><span>{en ? 'Main' : 'Main'}</span><span>{en ? 'Dessert' : 'Dolce'}</span><span>{en ? 'Wines of the path' : 'Vini del percorso'}</span>
+      </div>
+      <p class="body" style="margin-top:18px">{(e as any).included[lang]}</p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <p class="eb">{en ? 'How it goes' : 'Come si svolge'}</p>
+      <h2 class="h2">{en ? <>Ninety minutes, <em>three courses.</em></> : <>Novanta minuti, <em>tre portate.</em></>}</h2>
+      <ol class="steps">
+        <li><div><h3>{en ? 'Take a seat' : 'Ti siedi'}</h3><p>{en ? 'Climb the steps of Santa Lucija and come through the blue door. Up to ten guests around one table, old stone and low light.' : 'Sali i gradini di Santa Lucija ed entri dalla porta blu. Al massimo dieci ospiti attorno a un tavolo, pietra antica e luce bassa.'}</p></div></li>
+        <li><div><h3>{en ? 'Wine with every course' : 'Un vino per ogni portata'}</h3><p>{en ? 'Starter, main and dessert, each with a wine from your path: local Maltese, Italian or premium. We tell you where each bottle comes from and who made it.' : 'Starter, main e dolce, ognuno con un vino del tuo percorso: locale maltese, italiano o premium. Ti raccontiamo da dove arriva ogni bottiglia e chi l’ha fatta.'}</p></div></li>
+        <li><div><h3>{en ? 'Leave knowing what you like' : 'Esci sapendo cosa ti piace'}</h3><p>{en ? 'Compare, ask, go back to the one you liked. You leave with the names written down, and a table to come back to.' : 'Confronta, chiedi, torna su quello che ti è piaciuto. Esci con i nomi scritti e un tavolo dove tornare.'}</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec wash-l">
+    <div class="wrap">
+      <p class="eb">{en ? 'From the table' : 'Dal tavolo'}</p>
+      <h2 class="h2">{en ? <>Guests rate us <em>{site.tripadvisor.rating}</em></> : <>Gli ospiti ci danno <em>{site.tripadvisor.rating}</em></>}</h2>
+      <p class="body" style="margin-top:20px">{en ? `${site.tripadvisor.rating}/5 from ${site.tripadvisor.reviews} reviews on Tripadvisor (${site.tripadvisor.badge}) and ${site.google.rating}/5 from ${site.google.reviews} on Google.` : `${site.tripadvisor.rating}/5 su ${site.tripadvisor.reviews} recensioni Tripadvisor (${site.tripadvisor.badge}) e ${site.google.rating}/5 su ${site.google.reviews} recensioni Google.`}</p>
+      <p class="acts"><a class="cta ol" href={site.tripadvisor.url} rel="noopener">Tripadvisor ↗</a> <a class="cta ol" href={site.google.mapsUrl} rel="noopener">Google ↗</a></p>
+    </div>
+  </section>
+
+  <section class="sec" id="book">
+    <div class="wrap two wt">
+      <div>
+        <p class="eb">{en ? 'Book online' : 'Prenota online'}</p>
+        <h2 class="h2">{en ? <>Pick your <em>day.</em></> : <>Scegli il tuo <em>giorno.</em></>}</h2>
+        <p class="body" style="margin-top:20px">{en ? 'You see the seats left for each session in real time. Pay by card, Apple Pay or Google Pay; your seats are held for 30 minutes while you pay. The confirmation arrives by email, with a reminder the day before.' : 'Vedi in tempo reale i posti rimasti per ogni turno. Paghi con carta, Apple Pay o Google Pay; i posti restano bloccati 30 minuti mentre paghi. La conferma arriva via email, con un promemoria il giorno prima.'}</p>
+        <p class="body">{en ? <>Full refund up to 48 hours before. <a href={termsHref}>Booking terms</a>.</> : <>Rimborso pieno fino a 48 ore prima. <a href={termsHref}>Condizioni</a>.</>}</p>
+      </div>
+      <div class="stick"><BookingForm lang={lang} experience={id} price={e.price} slots={e.slots} capacity={e.capacityPerSlot} days={e.days} tiers={tiers} /></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap" style="max-width:860px">
+      <p class="eb">{en ? 'Before you book' : 'Prima di prenotare'}</p>
+      <h2 class="h2">{en ? 'Questions' : 'Domande'}</h2>
+      <div class="faq">{faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div>
+      <p class="body" style="margin-top:28px">{en ? 'Something else?' : 'Altro?'} <a href={`mailto:${site.email}`}>{site.email}</a></p>
+    </div>
+  </section>
+  <a class="cta mbook" href="#book" data-mbook>{en ? `Book · from €${e.price}` : `Prenota · da €${e.price}`} <span class="ar" aria-hidden="true">→</span></a>
+</Base>
+<script>
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-vtoggle]')) {
+    const v = b.parentElement!.querySelector('video')!;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { v.pause(); v.removeAttribute('autoplay'); b.textContent = b.dataset.play!; }
+    b.onclick = () => { if (v.paused) { v.play(); b.textContent = b.dataset.pause!; } else { v.pause(); b.textContent = b.dataset.play!; } };
+  }
+  // Card percorso: seleziona nel form e scorre alla prenotazione
+  for (const c of document.querySelectorAll<HTMLElement>('[data-tier]')) c.onclick = () => { document.querySelector('[data-booking]')?.dispatchEvent(new CustomEvent('pick-tier', { detail: c.dataset.tier })); document.getElementById('book')?.scrollIntoView({ behavior: 'smooth' }); };
+  // Il pulsante fisso "Prenota" su mobile sparisce quando il form è a schermo
+  const mb = document.querySelector<HTMLElement>('[data-mbook]'); const bk = document.getElementById('book');
+  if (mb && bk && 'IntersectionObserver' in window) new IntersectionObserver(([x]) => { mb.style.visibility = x.isIntersecting ? 'hidden' : ''; }).observe(bk);
+</script>

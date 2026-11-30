@@ -1,0 +1,122 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import exps from '../data/experiences.json';
+import { routes, t, type Lang } from '../i18n';
+const { lang } = Astro.props as { lang: Lang };
+const s = t[lang];
+const en = lang === 'en';
+const title = en ? 'Koccio Valletta · Italian bistro and wine tasting on Triq Santa Lucija' : 'Koccio La Valletta · Bistrot italiano e degustazioni in Triq Santa Lucija';
+const desc = en ? 'Koccio is an Italian bistro on the steps of Triq Santa Lucija, Valletta. Wine tasting, lunch and dinner. Book online.' : 'Koccio è un bistrot italiano sui gradini di Triq Santa Lucija, La Valletta. Degustazione di vini, pranzo e cena. Prenota online.';
+const anchor = en ? 'experiences' : 'esperienze';
+---
+<Base lang={lang} page="home" title={title} description={desc} overlay>
+  <!-- Hero a tutto schermo: foto subito, poi il video (desktop o mobile). Montaggio senza scene natalizie. -->
+  <section class="hero" aria-labelledby="h1">
+    <div class="bg" aria-hidden="true">
+      <picture>
+        <source media="(min-aspect-ratio: 1/1)" srcset="/assets/img/hero-d.jpg" />
+        <img src="/assets/img/hero-m.jpg" alt="" fetchpriority="high" />
+      </picture>
+      <video data-hero-video muted loop playsinline preload="none" style="position:absolute;inset:0;opacity:0;transition:opacity 1.2s"></video>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="in">
+      <div class="heroTxt wrap">
+        <p class="eb">Koccio Valletta · {en ? 'Italian bistro' : 'Bistrot italiano'}</p>
+        <h1 class="h1" id="h1">{en ? <>From City Gate<br />to <em>Santa Lucija.</em></> : <>Da City Gate<br />a <em>Santa Lucija.</em></>}</h1>
+        <p class="hsub">{en
+          ? 'Walk in through City Gate, turn onto one of Valletta’s stepped streets and look for the open blue door. Italian table and wine tasting.'
+          : 'Entri da City Gate, giri in una delle strade a gradini di La Valletta e cerchi la porta blu aperta. Tavola italiana e degustazioni.'}</p>
+        <div class="acts">
+          <a class="cta" href={routes.table[lang]}>{s.ctaTable} <span class="ar" aria-hidden="true">→</span></a>
+          <a class="cta ol" href={`#${anchor}`}>{s.ctaExperiences}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec wash-r" id={anchor} aria-labelledby="ex-h">
+    <div class="wrap">
+      <p class="eb">{s.experiencesTitle}</p>
+      <h2 class="h2" id="ex-h">{en ? <>A glass, <em>or the whole table.</em></> : <>Un calice, <em>o tutta la tavola.</em></>}</h2>
+      <div class="cards">
+        {Object.entries(exps).map(([, e]) => (
+          <article class="card">
+            <div class="ph"><img src={e.photo} alt="" loading="lazy" /></div>
+            <div class="cb">
+              <p class="eb">{e.kicker[lang]}</p>
+              <h3 class="h3">{e.title[lang]}</h3>
+              <p class="body">{e.intro[lang]}</p>
+              <p class="price">{(e as any).tiers ? <small style="display:inline;margin-right:8px">{en ? 'from' : 'da'}</small> : null}€{e.price}<small>{s.perPerson}</small></p>
+              <a class="cta" href={e.path[lang]}>{s.book} <span class="ar" aria-hidden="true">→</span></a>
+            </div>
+          </article>
+        ))}
+        <article class="card">
+          <div class="ph"><img src="/assets/img/plates.jpg" alt="" loading="lazy" /></div>
+          <div class="cb">
+            <p class="eb">{en ? 'Restaurant' : 'Ristorante'}</p>
+            <h3 class="h3">{en ? 'A table for the evening' : 'Un tavolo per la sera'}</h3>
+            <p class="body">{en ? 'Italian plates and a glass of something good. Book your table online in a minute.' : 'Piatti italiani e un buon bicchiere. Prenoti il tavolo online in un minuto.'}</p>
+            <a class="cta ol" href={routes.table[lang]}>{s.ctaTable}</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+
+  <div class="marq" aria-hidden="true"><div class="mt">{[0,1].map(() => <span>{en ? 'Wine tasting' : 'Degustazione'} <i>·</i> {en ? 'Italian table' : 'Tavola italiana'} <i>·</i> Triq Santa Luċija <i>·</i> Valletta <i>·</i> {en ? 'Maltese · Italian · Premium' : 'Maltese · Italiano · Premium'} <i>·</i> {en ? 'Open blue door' : 'La porta blu'} <i>·</i> </span>)}</div></div>
+
+  <section class="sec" aria-labelledby="pf-h">
+    <div class="wrap two">
+      <div>
+        <p class="eb">{en ? 'From the table' : 'Dal tavolo'}</p>
+        <h2 class="h2" id="pf-h">{en ? <>Italian, <em>slowly.</em></> : <>Italiano, <em>con calma.</em></>}</h2>
+        <p class="body" style="margin-top:24px">{en
+          ? 'Lunch and dinner at the bottom of the steps of Triq Santa Lucija, with tables outside. Guests come back for the polpo con patate, the polpette, the bruschetta and the salumeria board, with an Aperol Spritz or a glass from our wine tasting.'
+          : 'Pranzo e cena in fondo alla scalinata di Triq Santa Lucija, con i tavoli fuori. Si torna per il polpo con patate, le polpette, la bruschetta e il tagliere di salumi, con uno Spritz o un calice della nostra degustazione.'}</p>
+        <div class="acts"><a class="cta" href={routes.menu[lang]}>{en ? 'See the menu' : 'Guarda il menu'} <span class="ar" aria-hidden="true">→</span></a></div>
+      </div>
+      <div style="display:grid;gap:16px">
+        <a class="card" href={site.google.mapsUrl} rel="noopener" style="text-decoration:none;padding:28px;gap:8px">
+          <p class="eb">Google</p>
+          <p class="price" style="font-size:64px"><span data-count={site.google.rating}>{site.google.rating}</span><span style="font-size:26px;color:var(--mute)"> / 5</span></p>
+          <p class="body">{en ? `${site.google.reviews} reviews on Google Maps` : `${site.google.reviews} recensioni su Google Maps`}</p>
+        </a>
+        <a class="card" href={site.tripadvisor.url} rel="noopener" style="text-decoration:none;padding:28px;gap:8px">
+          <p class="eb">Tripadvisor · {site.tripadvisor.badge}</p>
+          <p class="price" style="font-size:64px"><span data-count={site.tripadvisor.rating}>{site.tripadvisor.rating}</span><span style="font-size:26px;color:var(--mute)"> / 5</span></p>
+          <p class="body">{en ? `${site.tripadvisor.reviews} reviews on Tripadvisor` : `${site.tripadvisor.reviews} recensioni su Tripadvisor`}</p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec wash-l" aria-labelledby="fu-h">
+    <div class="wrap two">
+      <div>
+        <p class="eb">{s.findUsTitle}</p>
+        <h2 class="h2" id="fu-h">{en ? <>On the <em>steps.</em></> : <>Sui <em>gradini.</em></>}</h2>
+        <dl class="dl" style="grid-template-columns:1fr">
+          <div><dt>{s.where}</dt><dd>{site.street}, {site.city}</dd></div>
+          <div><dt>{en ? 'Open' : 'Aperti'}</dt><dd>{en ? 'Mon–Thu 11:00–22:00 · Fri–Sat 11:00–22:30' : 'Lun–gio 11:00–22:00 · ven–sab 11:00–22:30'}</dd></div>
+          <div><dt>{en ? 'Closed' : 'Chiusi'}</dt><dd>{en ? 'Sunday' : 'Domenica'}</dd></div>
+          <div><dt>{en ? 'Access' : 'Accesso'}</dt><dd>{en ? 'By steps only, no step-free entrance' : 'Solo a gradini, nessun ingresso senza scalini'}</dd></div>
+        </dl>
+        <div class="acts"><a class="tl" href={routes.findUs[lang]}>{en ? 'How to get here' : 'Come arrivare'} <span aria-hidden="true">→</span></a></div>
+      </div>
+      <div class="arch"><img src="/assets/img/interior.jpg" alt={en ? 'A glass poured inside Koccio' : 'Un calice versato dentro Koccio'} loading="lazy" /></div>
+    </div>
+  </section>
+</Base>
+<script>
+  const v = document.querySelector<HTMLVideoElement>('[data-hero-video]');
+  const save = (navigator as any).connection?.saveData;
+  if (v && !save && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    v.src = matchMedia('(min-aspect-ratio: 1/1)').matches ? '/assets/media/hero-d.mp4' : '/assets/media/hero-m.mp4';
+    v.addEventListener('playing', () => { v.style.opacity = '1'; }, { once: true });
+    v.play().catch(() => {});
+  }
+</script>

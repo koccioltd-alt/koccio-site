@@ -1,0 +1,90 @@
+{
+  "wine-tasting": {
+    "price": 40,
+    "currency": "EUR",
+    "duration": {
+      "en": "About 1.5 hours",
+      "it": "Circa 1,5 ore"
+    },
+    "capacityPerSlot": 10,
+    "slots": [
+      "12:00",
+      "18:00"
+    ],
+    "slotsNote": "Confermato da Giovanni 29/11: lun-ven, 12:00 e 18:00, max 10 posti per slot.",
+    "path": {
+      "en": "/wine-tasting",
+      "it": "/it/degustazione-vini"
+    },
+    "title": {
+      "en": "Wine tasting in Valletta",
+      "it": "Degustazione di vini a La Valletta"
+    },
+    "kicker": {
+      "en": "Experience",
+      "it": "Esperienza"
+    },
+    "metaTitle": {
+      "en": "Wine Tasting Experience in Valletta | Koccio",
+      "it": "Degustazione di vini a La Valletta | Koccio"
+    },
+    "metaDescription": {
+      "en": "Wine tasting at Koccio, Valletta: Local Maltese €40, Italian €50 or Premium €60, with a starter, a main and a dessert. Book online.",
+      "it": "Degustazione da Koccio, La Valletta: Locale maltese €40, Italiano €50 o Premium €60, con starter, main e dolce. Prenota online."
+    },
+    "intro": {
+      "en": "Choose your path: Local Maltese, Italian or Premium. We pour at our table on the steps of Santa Lucija and tell you where each bottle comes from, with a starter, a main and a dessert for each guest.",
+      "it": "Scegli il percorso: Locale maltese, Italiano o Premium. Versiamo al nostro tavolo sui gradini di Santa Lucija e ti raccontiamo da dove arriva ogni bottiglia, con uno starter, un main e un dolce per ogni ospite."
+    },
+    "days": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "photo": "/assets/img/wine-pour.jpg",
+    "tiers": [
+      {
+        "id": "maltese",
+        "price": 40,
+        "name": {
+          "en": "Local Maltese",
+          "it": "Locale maltese"
+        },
+        "desc": {
+          "en": "Wines from Malta's own vineyards, to taste the island in the glass.",
+          "it": "Vini dei vigneti di Malta, per assaggiare l'isola nel bicchiere."
+        }
+      },
+      {
+        "id": "italian",
+        "price": 50,
+        "name": {
+          "en": "Italian",
+          "it": "Italiano"
+        },
+        "desc": {
+          "en": "A journey through Italian regions and grapes, the way we drink them at home.",
+          "it": "Un viaggio tra regioni e vitigni italiani, come li beviamo a casa."
+        }
+      },
+      {
+        "id": "premium",
+        "price": 60,
+        "name": {
+          "en": "Premium",
+          "it": "Premium"
+        },
+        "desc": {
+          "en": "Our most special bottles, for those who want to go further.",
+          "it": "Le nostre bottiglie più speciali, per chi vuole andare oltre."
+        }
+      }
+    ],
+    "included": {
+      "en": "A starter, a main and a dessert per person. Everything else (extra drinks, water, coffee) is not included.",
+      "it": "A persona: uno starter, un main e un dolce. Tutto il resto (altre bevande, acqua, caffè) non è incluso."
+    }
+  }
+}

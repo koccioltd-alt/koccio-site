@@ -1,0 +1,69 @@
+{
+  "name": "Koccio",
+  "legalName": "Koccio Limited",
+  "street": "190 Triq Santa Luċija",
+  "streetEn": "190 Triq Santa Luċija",
+  "city": "Valletta",
+  "country": "MT",
+  "email": "koccioltd@gmail.com",
+  "priceRange": "€€",
+  "mapsUrl": "https://maps.app.goo.gl/cDVx3g9xGS5C3APM8",
+  "hours": {
+    "source": "Scheda Google Maps di Koccio, letta il 29/11/2026",
+    "days": [
+      [
+        "Monday",
+        "11:00",
+        "22:00"
+      ],
+      [
+        "Tuesday",
+        "11:00",
+        "22:00"
+      ],
+      [
+        "Wednesday",
+        "11:00",
+        "22:00"
+      ],
+      [
+        "Thursday",
+        "11:00",
+        "22:00"
+      ],
+      [
+        "Friday",
+        "11:00",
+        "22:30"
+      ],
+      [
+        "Saturday",
+        "11:00",
+        "22:30"
+      ]
+    ],
+    "closed": [
+      "Sunday"
+    ]
+  },
+  "searchConsoleMeta": "TODO: copiare il contenuto del meta google-site-verification dal sito attuale",
+  "instagram": "https://www.instagram.com/kocciovalletta/",
+  "tripadvisor": {
+    "url": "https://www.tripadvisor.com/Restaurant_Review-g190328-d27503081-Reviews-Koccio_Valletta-Valletta_Island_of_Malta.html",
+    "rating": "4.9",
+    "reviews": 85,
+    "badge": "Travelers' Choice 2026",
+    "checked": "2026-11-29"
+  },
+  "google": {
+    "rating": "4.6",
+    "reviews": 385,
+    "price": "€20–60",
+    "checked": "2026-11-29",
+    "mapsUrl": "https://maps.app.goo.gl/cDVx3g9xGS5C3APM8"
+  },
+  "tableBooking": {
+    "provider": "Brisk",
+    "url": "https://www.brisktable.com/book?r=koccio"
+  }
+}

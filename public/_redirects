@@ -1,0 +1,25 @@
+# Redirect 301 dagli URL WordPress (piano §8). Da completare con l'export Pagine di Search Console.
+# Il redirect senza-www -> www NON va qui: serve una Redirect Rule di Cloudflare (questo file legge solo il percorso).
+/prodotto/romantic-wine-tasting-experience-at-koccio-valletta/   /wine-tasting  301
+/prodotto/romantic-wine-tasting-experience-at-koccio-valletta    /wine-tasting  301
+/prodotto/valletta-aperol-spritz-aperitivo-experience/           /     301
+/prodotto/valletta-aperol-spritz-aperitivo-experience            /     301
+/prodotto/an-unforgettable-lunch-experience-at-koccio-valletta/  /             301
+/negozio/            /#experiences  301
+/shop/               /#experiences  301
+/carrello/           /  301
+/cart/               /  301
+/pagamento/          /  301
+/checkout/           /  301
+/mio-account/        /  301
+/my-account/         /  301
+/lista-dei-desideri/ /  301
+/wishlist/           /  301
+/tour-list/          /  301
+/home/               /  301
+/privacy-policy-2/   /privacy  301
+/privacy-policy/     /privacy  301
+/refund_returns/     /booking-terms  301
+/event-list/         /  301
+/2022/*              /  301
+/home-*              /  301

@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import type { Lang } from '../i18n';
+const { lang } = Astro.props as { lang: Lang };
+const en = lang === 'en';
+---
+<Base lang={lang} page="confirmed" title={en ? 'You’re in · Koccio Valletta' : 'Ci sei · Koccio La Valletta'} description={en ? 'Your booking at Koccio is confirmed.' : 'La tua prenotazione da Koccio è confermata.'} noindex>
+  <section class="sec wash phead">
+    <div class="wrap">
+      <p class="eb">{en ? 'Booking confirmed' : 'Prenotazione confermata'}</p>
+      <h1 class="h1">{en ? <>You’re <em>in.</em></> : <>Ci <em>sei.</em></>}</h1>
+      <p class="hsub">{en ? 'Your seats are held. The confirmation is on its way to your email; if it isn’t there in a few minutes, check your spam folder.' : 'I tuoi posti sono confermati. La conferma sta arrivando via email; se tra qualche minuto non c’è, controlla lo spam.'}</p>
+      <div class="acts">
+        <a class="cta" href={site.mapsUrl} rel="noopener">{en ? 'Open in Maps' : 'Apri in Maps'} <span class="ar" aria-hidden="true">↗</span></a>
+        <a class="cta ol" href={`mailto:${site.email}`}>{en ? 'Allergies? Write to us' : 'Allergie? Scrivici'}</a>
+      </div>
+      <p class="body" style="margin-top:36px">{en ? 'It’s a stepped street, so come on foot and look for the open blue door. Cancel up to 48 hours before for a full refund.' : 'È una strada a gradini: vieni a piedi e cerca la porta blu aperta. Puoi cancellare fino a 48 ore prima con rimborso pieno.'}</p>
+    </div>
+  </section>
+</Base>

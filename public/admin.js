@@ -1,0 +1,232 @@
+/* Koccio backoffice. Parla con /api/admin; se l'API non c'è (anteprima statica) usa dati demo in memoria. */
+(function () {
+  'use strict';
+  var $ = function (s, el) { return (el || document).querySelector(s); };
+  var app = $('#app');
+  var dateIn = $('#date');
+  var DAYS = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+  var DAYS_SHORT = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+  var REASON = { closed_day: 'Giorno chiuso', not_offered: 'Non previsto in questo giorno', bookings_closed: 'Prenotazioni chiuse', past: 'Turni passati' };
+  var STATUS = { paid: 'Pagata', hold: 'In pagamento', cancelled: 'Annullata', expired: 'Scaduta' };
+  var state = null;
+
+  function priceLabel(e) { var t = (e.tiers || []).filter(function (x) { return x.active; }); return t.length ? t.map(function (x) { return esc(x.name_it) + ' €' + x.price_cents / 100; }).join(' · ') : '€' + e.price_cents / 100; }
+  function tierName(b) { var e = (state && state.experiences || []).filter(function (x) { return x.id === b.experience_id; })[0]; var t = e && (e.tiers || []).filter(function (x) { return x.id === b.tier; })[0]; return t ? t.name_it : ''; }
+  var MAILK = { confirmation: 'conferma', reminder: 'promemoria', review: 'recensione', cancelled: 'cancellazione' };
+  var MAILS = { sent: '✓', skipped: '(non inviata: email non configurata)', failed: '✗ non riuscita', sending: '…' };
+  function mailLine(b) {
+    if (!b.mails) return b.email ? '<br><span class="m">Email: conferma in arrivo; promemoria il giorno prima, recensione il giorno dopo</span>' : '';
+    return '<br><span class="m">Email: ' + b.mails.split(',').filter(function (x) { return MAILK[x.split(':')[0]]; }).map(function (x) { var p = x.split(':'); return MAILK[p[0]] + ' ' + (MAILS[p[1]] || p[1]); }).join(' · ') + '</span>';
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function maltaToday() {
+    var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Malta', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    return p.year + '-' + p.month + '-' + p.day;
+  }
+  function addDays(d, n) { var x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+  function dow(d) { return new Date(d + 'T12:00:00Z').getUTCDay(); }
+  function nice(d) { var x = new Date(d + 'T12:00:00Z'); return DAYS[x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'][x.getUTCMonth()]; }
+  function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('on'); }, 2200); }
+
+  /* ---------- API reale ---------- */
+  var key = null; try { key = sessionStorage.getItem('koccioAdminKey'); } catch (e) {}
+  function headers() { var h = { 'content-type': 'application/json' }; if (key) h['x-admin-key'] = key; return h; }
+  var real = {
+    get: function (date) {
+      return fetch('/api/admin?date=' + date, { headers: headers(), credentials: 'same-origin' }).then(function (r) {
+        if (r.status === 401) return { unauthorized: true };
+        var ct = r.headers.get('content-type') || '';
+        if (!r.ok || ct.indexOf('json') < 0) throw new Error('no_api');
+        return r.json();
+      });
+    },
+    post: function (body) {
+      return fetch('/api/admin', { method: 'POST', headers: headers(), credentials: 'same-origin', body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'errore'); return j; }); });
+    },
+  };
+
+  /* ---------- API demo (stessa logica, in memoria) ---------- */
+  function makeDemo() {
+    var today = maltaToday();
+    var db = {
+      experiences: [{ id: 'wine-tasting', name_it: 'Degustazione di vini', name_en: 'Wine tasting', price_cents: 4000, tiers: [{ id: 'maltese', name_it: 'Locale maltese', price_cents: 4000, active: 1 }, { id: 'italian', name_it: 'Italiano', price_cents: 5000, active: 1 }, { id: 'premium', name_it: 'Premium', price_cents: 6000, active: 1 }], capacity: 10, days: [1, 2, 3, 4, 5], slots: ['12:00', '18:00'], bookings_open: 1, min_notice_hours: 2 }],
+      hours: [0, 1, 2, 3, 4, 5, 6].map(function (d) { return { dow: d, opens: d ? '11:00' : null, closes: d === 5 || d === 6 ? '22:30' : d ? '22:00' : null, closed: d ? 0 : 1 }; }),
+      closures: [{ date: '2026-12-25', experience_id: '*', reason: 'Natale' }, { date: '2026-12-26', experience_id: '*', reason: 'Santo Stefano' }],
+      overrides: [], bookings: [],
+    };
+    var names = ['Laura B.', 'Tom W.', 'Marco R.', 'Sophie L.', 'Anna K.', 'James P.', 'Elena C.'];
+    for (var i = 0; i < 14; i++) {
+      var d = addDays(today, i % 7); if ([0, 6].indexOf(dow(d)) >= 0) continue;
+      db.bookings.push({ id: 'demo' + i, experience_id: 'wine-tasting', date: d, time: i % 2 ? '18:00' : '12:00', people: 1 + (i % 4), name: names[i % names.length], email: 'guest' + i + '@example.com', phone: '', lang: i % 3 ? 'en' : 'it', status: 'paid', source: i % 5 ? 'web' : 'manual', amount_cents: [4000, 5000, 6000][i % 3] * (1 + (i % 4)), tier: ['maltese', 'italian', 'premium'][i % 3], arrived: 0, note: '', mails: i % 2 ? 'confirmation:sent,reminder:sent' : 'confirmation:sent' });
+    }
+    function ov(e, d, t) { return db.overrides.filter(function (o) { return o.experience_id === e && o.date === d && o.time === t; })[0]; }
+    function avail(e, d) {
+      if (!e.bookings_open) return { open: false, reason: 'bookings_closed', slots: [] };
+      if (e.days.indexOf(dow(d)) < 0) return { open: false, reason: 'not_offered', slots: [] };
+      if (db.closures.some(function (c) { return c.date === d && (c.experience_id === '*' || c.experience_id === e.id); })) return { open: false, reason: 'closed_day', slots: [] };
+      return { open: true, slots: e.slots.map(function (t) {
+        var o = ov(e.id, d, t) || {}; var taken = db.bookings.filter(function (b) { return b.experience_id === e.id && b.date === d && b.time === t && (b.status === 'paid' || b.status === 'hold'); }).reduce(function (s, b) { return s + b.people; }, 0) + (o.blocked || 0);
+        return { time: t, left: o.closed ? 0 : Math.max(0, e.capacity - taken), closed: !!o.closed };
+      }) };
+    }
+    return {
+      get: function (date) {
+        return Promise.resolve({ date: date, today: today, experiences: db.experiences, hours: db.hours,
+          closures: db.closures.filter(function (c) { return c.date >= today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }),
+          days: db.experiences.map(function (e) { var a = avail(e, date); a.exp = e.id; a.overrides = db.overrides.filter(function (o) { return o.experience_id === e.id && o.date === date; }); return a; }),
+          bookings: db.bookings.filter(function (b) { return b.date === date && (b.status === 'paid' || b.status === 'hold'); }).sort(function (a, b) { return a.time < b.time ? -1 : 1; }) });
+      },
+      post: function (a) {
+        var e = db.experiences.filter(function (x) { return x.id === a.exp; })[0];
+        switch (a.action) {
+          case 'set_bookings_open': e.bookings_open = a.open ? 1 : 0; break;
+          case 'set_capacity': e.capacity = a.capacity; break;
+          case 'set_slots': e.slots = a.slots; e.days = a.days; break;
+          case 'add_closure': for (var d = a.date; d <= (a.to || a.date); d = addDays(d, 1)) { db.closures = db.closures.filter(function (c) { return !(c.date === d && c.experience_id === a.exp); }); db.closures.push({ date: d, experience_id: a.exp, reason: a.reason || '' }); } break;
+          case 'remove_closure': db.closures = db.closures.filter(function (c) { return !(c.date === a.date && c.experience_id === a.exp); }); break;
+          case 'set_hours': db.hours = a.hours; break;
+          case 'set_slot': var o = ov(a.exp, a.date, a.time); if (!o) { o = { experience_id: a.exp, date: a.date, time: a.time }; db.overrides.push(o); } o.closed = a.closed ? 1 : 0; o.blocked = a.blocked || 0; o.note = a.note || ''; break;
+          case 'add_manual_booking':
+            var s = avail(e, a.date).slots.filter(function (x) { return x.time === a.time; })[0];
+            if (!s || s.left < a.people) return Promise.reject(new Error('not_enough_seats'));
+            var tr = (e.tiers || []).filter(function (t) { return t.id === a.tier; })[0]; db.bookings.push({ id: 'm' + Date.now(), experience_id: a.exp, date: a.date, time: a.time, people: a.people, name: a.name, email: a.email || '', phone: a.phone || '', lang: 'en', status: 'paid', source: 'manual', tier: a.tier, amount_cents: (tr ? tr.price_cents : e.price_cents) * a.people, arrived: 0, note: a.note || '' }); break;
+          case 'set_tier': (e.tiers || []).forEach(function (t) { if (t.id === a.tier) { t.price_cents = Math.round(a.price * 100); t.active = a.active === false ? 0 : 1; } }); break;
+          case 'set_arrived': db.bookings.forEach(function (b) { if (b.id === a.id) b.arrived = a.arrived ? 1 : a.noShow ? -1 : 0; }); break;
+          case 'cancel_booking': db.bookings.forEach(function (b) { if (b.id === a.id) b.status = 'cancelled'; }); break;
+        }
+        return Promise.resolve({ ok: true });
+      },
+    };
+  }
+
+  var api = real;
+  function load() {
+    return api.get(dateIn.value).then(function (s) {
+      if (s.unauthorized) return askKey();
+      state = s; render();
+    }).catch(function () {
+      if (api === real) { api = makeDemo(); $('#demo').hidden = false; return load(); }
+      app.innerHTML = '<p class="body">Errore nel caricamento.</p>';
+    });
+  }
+  function act(body, msg) {
+    return api.post(body).then(function () { toast(msg || 'Salvato'); return load(); }).catch(function (e) {
+      toast(e.message === 'not_enough_seats' ? 'Non ci sono abbastanza posti' : 'Errore: ' + e.message);
+    });
+  }
+  function askKey() {
+    app.innerHTML = '<div class="panel f"><h2>Accesso</h2><p class="sub">Inserisci la chiave del backoffice.</p><label for="k">Chiave</label><input id="k" type="password" autocomplete="current-password"><p class="acts"><button class="cta" id="kgo">Entra</button></p></div>';
+    $('#kgo').onclick = function () { key = $('#k').value; try { sessionStorage.setItem('koccioAdminKey', key); } catch (e) {} load(); };
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var s = state, d = s.date, h = '';
+    var venueClosed = s.closures.filter(function (c) { return c.date === d && c.experience_id === '*'; })[0];
+    h += '<div class="row sp" style="margin-top:24px"><div><p class="eb">' + (d === s.today ? 'Oggi' : 'Giorno') + '</p><h2 class="h3" style="font-size:40px">' + nice(d) + '</h2></div>';
+    h += venueClosed ? '<button class="ib" data-a="reopen-day">Riapri il giorno</button>' : '<button class="ib warn" data-a="close-day">Chiudi il locale questo giorno</button>';
+    h += '</div>';
+    if (venueClosed) h += '<div class="closed-day">Locale chiuso' + (venueClosed.reason ? ': ' + esc(venueClosed.reason) : '') + '. Nessuna prenotazione online per questo giorno.</div>';
+
+    h += '<div class="cols"><div>';
+    s.experiences.forEach(function (e) {
+      var day = s.days.filter(function (x) { return x.exp === e.id; })[0];
+      var sold = s.bookings.filter(function (b) { return b.experience_id === e.id; });
+      h += '<section class="panel"><div class="row sp"><div><h2>' + esc(e.name_it) + '</h2><p class="sub">' + priceLabel(e) + ' · ' + e.capacity + ' posti per turno · ' + e.days.map(function (x) { return DAYS_SHORT[x]; }).join(' ') + '</p></div>';
+      h += '<button class="ib ' + (e.bookings_open ? 'on' : 'warn') + '" data-a="toggle-open" data-exp="' + e.id + '" aria-pressed="' + !!e.bookings_open + '">' + (e.bookings_open ? 'Prenotazioni aperte' : 'Prenotazioni chiuse') + '</button></div>';
+      if (!day.open) h += '<div class="closed-day">' + (REASON[day.reason] || 'Chiuso') + '</div>';
+      e.slots.forEach(function (t) {
+        var sl = (day.slots || []).filter(function (x) { return x.time === t; })[0];
+        var o = (day.overrides || []).filter(function (x) { return x.time === t; })[0] || { closed: 0, blocked: 0 };
+        var people = sold.filter(function (b) { return b.time === t; }).reduce(function (a, b) { return a + b.people; }, 0);
+        var used = Math.min(e.capacity, people + (o.blocked || 0));
+        h += '<div class="slot"><div class="row sp"><span class="big">' + t + '</span>';
+        h += sl ? (o.closed ? '<span class="pill no">Turno chiuso</span>' : sl.left > 0 ? '<span class="pill ok">' + sl.left + ' liberi</span>' : '<span class="pill no">Pieno</span>') : '<span class="pill">—</span>';
+        h += '</div><div class="bar" aria-hidden="true"><i style="width:' + Math.round(used / Math.max(1, e.capacity) * 100) + '%"></i></div>';
+        h += '<p class="sub">' + people + ' prenotati online o a mano · ' + (o.blocked || 0) + ' bloccati (GetYourGuide o altro)</p>';
+        h += '<div class="row"><button class="ib ' + (o.closed ? 'on' : '') + '" data-a="slot-close" data-exp="' + e.id + '" data-time="' + t + '" data-closed="' + (o.closed ? 1 : 0) + '" data-blocked="' + (o.blocked || 0) + '">' + (o.closed ? 'Riapri turno' : 'Chiudi turno (pieno)') + '</button>';
+        h += '<span class="stp" aria-label="Posti bloccati"><button class="ib" data-a="block" data-d="-1" data-exp="' + e.id + '" data-time="' + t + '" data-closed="' + (o.closed ? 1 : 0) + '" data-blocked="' + (o.blocked || 0) + '" aria-label="Sblocca un posto">−</button><b>' + (o.blocked || 0) + '</b><button class="ib" data-a="block" data-d="1" data-exp="' + e.id + '" data-time="' + t + '" data-closed="' + (o.closed ? 1 : 0) + '" data-blocked="' + (o.blocked || 0) + '" aria-label="Blocca un posto">+</button></span><span class="sub">posti GYG</span></div></div>';
+      });
+      h += '</section>';
+    });
+
+    // prenotazioni del giorno
+    h += '<section class="panel"><div class="row sp"><h2>Prenotazioni</h2><span class="pill">' + s.bookings.reduce(function (a, b) { return a + b.people; }, 0) + ' persone</span></div>';
+    if (!s.bookings.length) h += '<p class="sub" style="margin-top:8px">Nessuna prenotazione per questo giorno.</p>';
+    s.bookings.forEach(function (b) {
+      h += '<div class="bk"><span class="t">' + esc(b.time) + '</span><div><span class="n">' + esc(b.name) + '</span> · ' + b.people + (b.people > 1 ? ' persone' : ' persona') + (b.tier ? ' · <b>' + esc(tierName(b)) + '</b>' : '') + '<br><span class="m">' + (STATUS[b.status] || b.status) + ' · ' + (b.source === 'manual' ? 'a mano' : 'sito') + (b.lang === 'it' ? ' · IT' : ' · EN') + (b.phone ? ' · ' + esc(b.phone) : '') + (b.email ? ' · ' + esc(b.email) : '') + '</span>' + mailLine(b) + '</div>';
+      h += '<div class="a"><button class="ib ' + (b.arrived === 1 ? 'on' : '') + '" data-a="arrived" data-id="' + esc(b.id) + '" data-v="' + (b.arrived === 1 ? 0 : 1) + '">Arrivato</button><button class="ib ' + (b.arrived === -1 ? 'on' : '') + '" data-a="noshow" data-id="' + esc(b.id) + '" data-v="' + (b.arrived === -1 ? 0 : 1) + '">No-show</button><button class="ib warn" data-a="cancel" data-id="' + esc(b.id) + '" data-src="' + b.source + '">Annulla</button></div></div>';
+    });
+    h += '<details style="margin-top:12px"><summary class="tl">Aggiungi prenotazione a mano</summary><form class="f" id="manual"><div class="g2"><div><label>Turno</label><select name="slot">' + s.experiences.map(function (e) { return e.slots.map(function (t) { return '<option value="' + e.id + '|' + t + '">' + t + ' · ' + esc(e.name_it) + '</option>'; }).join(''); }).join('') + '</select></div><div><label>Persone</label><input name="people" type="number" min="1" max="10" value="2" required></div></div>' + (s.experiences[0] && (s.experiences[0].tiers || []).length ? '<label>Percorso</label><select name="tier">' + s.experiences[0].tiers.filter(function (t) { return t.active; }).map(function (t) { return '<option value="' + t.id + '">' + esc(t.name_it) + ' · €' + t.price_cents / 100 + '</option>'; }).join('') + '</select>' : '') + '<label>Nome</label><input name="name" required><div class="g2"><div><label>Telefono</label><input name="phone" type="tel"></div><div><label>Email</label><input name="email" type="email"></div></div><label>Nota</label><input name="note" placeholder="es. GetYourGuide, allergie"><p class="acts"><button class="cta" type="submit">Aggiungi</button></p></form></details>';
+    h += '</section></div><div>';
+
+    // orari
+    h += '<details class="panel" open><summary><h2>Orari di apertura</h2><p class="sub">Quelli mostrati sul sito e a Google.</p></summary><form id="hours">';
+    [1, 2, 3, 4, 5, 6, 0].forEach(function (x) {
+      var r = s.hours.filter(function (y) { return y.dow === x; })[0] || { dow: x, closed: 1 };
+      h += '<div class="hrs"><span>' + DAYS[x] + '</span><input type="time" name="o' + x + '" value="' + (r.opens || '') + '" ' + (r.closed ? 'disabled' : '') + ' aria-label="Apertura ' + DAYS[x] + '"><input type="time" name="c' + x + '" value="' + (r.closes || '') + '" ' + (r.closed ? 'disabled' : '') + ' aria-label="Chiusura ' + DAYS[x] + '"><label class="row" style="gap:6px;font-size:14px"><input type="checkbox" name="x' + x + '" ' + (r.closed ? 'checked' : '') + ' style="width:20px;height:20px;accent-color:var(--lilac)"> chiuso</label></div>';
+    });
+    h += '<p class="acts"><button class="cta" type="submit">Salva orari</button></p></form></details>';
+
+    // chiusure
+    h += '<details class="panel" open><summary><h2>Giorni di chiusura</h2><p class="sub">Ferie, eventi privati, festività.</p></summary>';
+    if (!s.closures.length) h += '<p class="sub" style="margin-top:10px">Nessuna chiusura in programma.</p>';
+    s.closures.forEach(function (c) {
+      h += '<div class="bk" style="grid-template-columns:1fr auto"><div><span class="n">' + nice(c.date) + '</span><br><span class="m">' + (c.experience_id === '*' ? 'Tutto il locale' : 'Solo ' + esc(c.experience_id)) + (c.reason ? ' · ' + esc(c.reason) : '') + '</span></div><button class="ib" data-a="unclose" data-date="' + c.date + '" data-exp="' + esc(c.experience_id) + '">Riapri</button></div>';
+    });
+    h += '<form class="f" id="closure"><div class="g2"><div><label>Dal</label><input type="date" name="from" required min="' + s.today + '"></div><div><label>Al (facoltativo)</label><input type="date" name="to" min="' + s.today + '"></div></div><div class="g2"><div><label>Cosa</label><select name="exp"><option value="*">Tutto il locale</option>' + s.experiences.map(function (e) { return '<option value="' + e.id + '">Solo ' + esc(e.name_it) + '</option>'; }).join('') + '</select></div><div><label>Motivo</label><input name="reason" placeholder="es. Ferie"></div></div><p class="acts"><button class="cta" type="submit">Aggiungi chiusura</button></p></form></details>';
+
+    // impostazioni esperienza
+    s.experiences.forEach(function (e) {
+      h += '<details class="panel"><summary><h2>Impostazioni ' + esc(e.name_it.toLowerCase()) + '</h2><p class="sub">Posti, prezzi dei percorsi, turni e giorni.</p></summary><form class="f" data-form="exp" data-exp="' + e.id + '"><div class="g2"><div><label>Posti per turno</label><input name="capacity" type="number" min="0" max="200" value="' + e.capacity + '"></div><div><label>Turni (separati da virgola)</label><input name="slots" value="' + e.slots.join(', ') + '"></div></div>' + (e.tiers || []).map(function (t) { return '<div class="g2"><div><label>Prezzo ' + esc(t.name_it) + ' (€)</label><input name="tp_' + t.id + '" type="number" min="0" step="1" value="' + t.price_cents / 100 + '"></div><div><label>&nbsp;</label><label class="row" style="gap:6px;margin:0;text-transform:none;letter-spacing:0;font-size:15px;color:var(--soft)"><input type="checkbox" name="ta_' + t.id + '" ' + (t.active ? 'checked' : '') + ' style="width:20px;min-height:20px;height:20px;accent-color:var(--lilac)"> in vendita</label></div></div>'; }).join('') + '<label>Giorni</label><div class="row">' + [1, 2, 3, 4, 5, 6, 0].map(function (x) { return '<label class="row" style="gap:6px;margin:0;text-transform:none;letter-spacing:0;font-size:15px;color:var(--soft)"><input type="checkbox" name="d' + x + '" ' + (e.days.indexOf(x) >= 0 ? 'checked' : '') + ' style="width:20px;min-height:20px;height:20px;accent-color:var(--lilac)">' + DAYS_SHORT[x] + '</label>'; }).join('') + '</div><p class="acts"><button class="cta" type="submit">Salva</button></p></form></details>';
+    });
+    h += '<p class="acts"><a class="tl" href="/api/admin/export.csv" data-a="export">Scarica tutte le prenotazioni (CSV) →</a></p>';
+    h += '</div></div>';
+    app.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    var s = state, d = s.date;
+    app.querySelectorAll('[data-a]').forEach(function (b) {
+      b.addEventListener('click', function (ev) {
+        var a = b.dataset.a, ds = b.dataset;
+        if (a === 'export') { if (api !== real) { ev.preventDefault(); toast('Nella demo l’export non è attivo'); } return; }
+        if (a === 'close-day') { var why = prompt('Motivo della chiusura (facoltativo)', ''); if (why === null) return; act({ action: 'add_closure', exp: '*', date: d, reason: why }, 'Giorno chiuso'); }
+        if (a === 'reopen-day') act({ action: 'remove_closure', exp: '*', date: d }, 'Giorno riaperto');
+        if (a === 'unclose') act({ action: 'remove_closure', exp: ds.exp, date: ds.date }, 'Riaperto');
+        if (a === 'toggle-open') { var e = s.experiences.filter(function (x) { return x.id === ds.exp; })[0]; act({ action: 'set_bookings_open', exp: ds.exp, open: !e.bookings_open }, e.bookings_open ? 'Prenotazioni chiuse' : 'Prenotazioni aperte'); }
+        if (a === 'slot-close') act({ action: 'set_slot', exp: ds.exp, date: d, time: ds.time, closed: ds.closed !== '1', blocked: +ds.blocked }, ds.closed === '1' ? 'Turno riaperto' : 'Turno chiuso');
+        if (a === 'block') act({ action: 'set_slot', exp: ds.exp, date: d, time: ds.time, closed: ds.closed === '1', blocked: Math.max(0, +ds.blocked + +ds.d) }, 'Posti bloccati aggiornati');
+        if (a === 'arrived') act({ action: 'set_arrived', id: ds.id, arrived: ds.v === '1' }, 'Segnato');
+        if (a === 'noshow') act({ action: 'set_arrived', id: ds.id, noShow: ds.v === '1' }, 'Segnato');
+        if (a === 'cancel') { if (!confirm('Annullare questa prenotazione?')) return; var rf = ds.src === 'web' && confirm('Rimborsare il pagamento con Stripe?'); act({ action: 'cancel_booking', id: ds.id, refund: rf }, 'Prenotazione annullata'); }
+      });
+    });
+    var hf = $('#hours');
+    hf.querySelectorAll('input[type=checkbox]').forEach(function (c) { c.onchange = function () { var x = c.name.slice(1); hf['o' + x].disabled = hf['c' + x].disabled = c.checked; }; });
+    hf.onsubmit = function (e) { e.preventDefault(); act({ action: 'set_hours', hours: [0, 1, 2, 3, 4, 5, 6].map(function (x) { return { dow: x, opens: hf['o' + x].value, closes: hf['c' + x].value, closed: hf['x' + x].checked }; }) }, 'Orari salvati'); };
+    var cf = $('#closure');
+    cf.onsubmit = function (e) { e.preventDefault(); act({ action: 'add_closure', exp: cf.exp.value, date: cf.from.value, to: cf.to.value || cf.from.value, reason: cf.reason.value }, 'Chiusura aggiunta'); };
+    var mf = $('#manual');
+    mf.onsubmit = function (e) { e.preventDefault(); var p = mf.slot.value.split('|'); act({ action: 'add_manual_booking', exp: p[0], time: p[1], date: d, people: +mf.people.value, name: mf.name.value, phone: mf.phone.value, email: mf.email.value, note: mf.note.value, tier: mf.tier ? mf.tier.value : undefined }, 'Prenotazione aggiunta'); };
+    app.querySelectorAll('[data-form=exp]').forEach(function (f) {
+      f.onsubmit = function (e) {
+        e.preventDefault();
+        var slots = f.slots.value.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return /^\d{2}:\d{2}$/.test(x); });
+        var days = [0, 1, 2, 3, 4, 5, 6].filter(function (x) { return f['d' + x].checked; });
+        if (!slots.length) return toast('Scrivi almeno un turno, es. 12:00');
+        var ex = state.experiences.filter(function (x) { return x.id === f.dataset.exp; })[0];
+        var tierCalls = (ex.tiers || []).map(function (t) { return function () { return api.post({ action: 'set_tier', exp: f.dataset.exp, tier: t.id, price: +f['tp_' + t.id].value, active: f['ta_' + t.id].checked }); }; });
+        tierCalls.reduce(function (p, c) { return p.then(c); }, api.post({ action: 'set_capacity', exp: f.dataset.exp, capacity: +f.capacity.value })).then(function () { return act({ action: 'set_slots', exp: f.dataset.exp, slots: slots, days: days }, 'Impostazioni salvate'); });
+      };
+    });
+  }
+
+  dateIn.value = maltaToday();
+  dateIn.onchange = load;
+  $('#prev').onclick = function () { dateIn.value = addDays(dateIn.value, -1); load(); };
+  $('#next').onclick = function () { dateIn.value = addDays(dateIn.value, 1); load(); };
+  $('#today').onclick = function () { dateIn.value = maltaToday(); load(); };
+  load();
+})();

@@ -1,0 +1,134 @@
+---
+import type { Lang } from '../i18n';
+interface Props { lang: Lang; experience: string; price: number; slots: string[]; capacity: number; days: number[]; tiers?: { id: string; price: number; name: { en: string; it: string } }[] }
+const { lang, experience, price, slots, capacity, days, tiers = [] } = Astro.props;
+const L = lang === 'en' ? {
+  title: 'Book this experience', tier: 'Path', pickTier: 'Choose a path', date: 'Date', time: 'Time', people: 'People', name: 'Name', email: 'Email', phone: 'Phone (optional)',
+  terms: 'I accept the booking terms: full refund up to 48 hours before.', news: 'Send me news about Koccio events (optional).',
+  pay: 'Continue to payment', total: 'Total', pickDate: 'Choose a date first', pickTime: 'Choose a time', left: 'left', full: 'full',
+  proto: 'Preview: here the real site opens secure payment and holds your seats for 30 minutes.', sunday: 'Not available on this day.', wait: 'Holding your seats…', closedReason: { closed_day: 'We are closed on this day.', not_offered: 'Not available on this day.', bookings_closed: 'Online booking is paused. Write to us and we will help.', past: 'This day is no longer bookable.' }, errors: { not_enough_seats: 'Those seats were just taken. Please choose another time.', slot_closed: 'This time is no longer available.', bad_contact: 'Please check your name and email.', pick_tier: 'Choose a path.', generic: 'Something went wrong. Please try again.' },
+} : {
+  title: 'Prenota questa esperienza', tier: 'Percorso', pickTier: 'Scegli un percorso', date: 'Data', time: 'Orario', people: 'Persone', name: 'Nome', email: 'Email', phone: 'Telefono (facoltativo)',
+  terms: 'Accetto le condizioni di prenotazione: rimborso pieno fino a 48 ore prima.', news: 'Mandatemi novità sugli eventi Koccio (facoltativo).',
+  pay: 'Continua al pagamento', total: 'Totale', pickDate: 'Scegli prima una data', pickTime: 'Scegli un orario', left: 'liberi', full: 'pieno',
+  proto: 'Anteprima: sul sito vero qui si apre il pagamento sicuro e i posti restano bloccati per 30 minuti.', sunday: 'Non disponibile in questo giorno.', wait: 'Blocchiamo i tuoi posti…', closedReason: { closed_day: 'In questo giorno siamo chiusi.', not_offered: 'Non disponibile in questo giorno.', bookings_closed: 'Le prenotazioni online sono sospese. Scrivici e ti aiutiamo.', past: 'Questo giorno non è più prenotabile.' }, errors: { not_enough_seats: 'Quei posti sono appena stati presi. Scegli un altro orario.', slot_closed: 'Questo orario non è più disponibile.', bad_contact: 'Controlla nome ed email.', pick_tier: 'Scegli un percorso.', generic: 'Qualcosa non ha funzionato. Riprova.' },
+};
+const termsHref = lang === 'en' ? '/booking-terms' : '/it/condizioni';
+---
+<form class="form" data-booking data-exp={experience} data-price={price} data-slots={JSON.stringify(slots)} data-capacity={capacity} data-i18n={JSON.stringify(L)} data-lang={lang} data-days={JSON.stringify(days)} novalidate>
+  <h2 class="h3">{L.title}</h2>
+  {tiers.length > 0 && <fieldset>
+    <legend>{L.tier}</legend>
+    <div class="tiers">{tiers.map((t, i) => (
+      <label class="tier"><input type="radio" name="tier" value={t.id} data-price={t.price} checked={i === 0} /><span><b>{t.name[lang]}</b><i data-tier-price>€{t.price}</i></span></label>
+    ))}</div>
+  </fieldset>}
+  <label for={`d-${experience}`}>{L.date}</label>
+  <input id={`d-${experience}`} type="date" name="date" required />
+  <p class="status" data-date-msg aria-live="polite" style="margin-top:8px;min-height:0"></p>
+  <fieldset>
+    <legend>{L.time}</legend>
+    <div class="slots" data-slots-box><span class="hint">{L.pickDate}</span></div>
+  </fieldset>
+  <div class="row">
+    <div>
+      <label for={`p-${experience}`}>{L.people}</label>
+      <select id={`p-${experience}`} name="people">{[1,2,3,4,5,6,7,8].map((n) => <option value={n} selected={n === 2}>{n}</option>)}</select>
+    </div>
+    <div>
+      <label>{L.total}</label>
+      <p class="tot" data-total>€{(tiers[0]?.price ?? price) * 2}</p>
+    </div>
+  </div>
+  <label for={`n-${experience}`}>{L.name}</label>
+  <input id={`n-${experience}`} name="name" autocomplete="name" required />
+  <label for={`e-${experience}`}>{L.email}</label>
+  <input id={`e-${experience}`} name="email" type="email" autocomplete="email" required />
+  <label for={`t-${experience}`}>{L.phone}</label>
+  <input id={`t-${experience}`} name="phone" type="tel" autocomplete="tel" />
+  <label class="check"><input type="checkbox" name="terms" required /> <span><a href={termsHref}>{L.terms}</a></span></label>
+  <label class="check"><input type="checkbox" name="newsletter" /> <span>{L.news}</span></label>
+  <button class="cta" type="submit">{L.pay} <span class="ar" aria-hidden="true">→</span></button>
+  <p class="status" data-status aria-live="polite"></p>
+</form>
+
+<script>
+  // Disponibilità vera da /api/availability (Worker + D1). Se l'API non risponde (anteprima statica) usa dati simulati.
+  for (const form of document.querySelectorAll<HTMLFormElement>('form[data-booking]')) {
+    const L = JSON.parse(form.dataset.i18n!);
+    const exp = form.dataset.exp!;
+    const lang = form.dataset.lang!;
+    const price = Number(form.dataset.price);
+    const slots: string[] = JSON.parse(form.dataset.slots!);
+    const capacity = Number(form.dataset.capacity);
+    const days: number[] = JSON.parse(form.dataset.days!);
+    const dateIn = form.querySelector<HTMLInputElement>('input[name=date]')!;
+    const box = form.querySelector<HTMLElement>('[data-slots-box]')!;
+    const people = form.querySelector<HTMLSelectElement>('select[name=people]')!;
+    const total = form.querySelector<HTMLElement>('[data-total]')!;
+    const status = form.querySelector<HTMLElement>('[data-status]')!;
+    const dateMsg = form.querySelector<HTMLElement>('[data-date-msg]')!;
+    const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    let chosen: string | null = null;
+    const tierInputs = [...form.querySelectorAll<HTMLInputElement>('input[name=tier]')];
+    const unit = () => { const t = tierInputs.find((x) => x.checked); return t ? Number(t.dataset.price) : price; };
+    const updTotal = () => { total.textContent = `€${unit() * Number(people.value)}`; };
+    tierInputs.forEach((x) => x.addEventListener('change', updTotal));
+    // Scelta del percorso da fuori (le card nella pagina)
+    form.addEventListener('pick-tier', (ev: any) => { const t = tierInputs.find((x) => x.value === ev.detail); if (t) { t.checked = true; updTotal(); } });
+    let demo = false;
+
+    const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+    dateIn.min = new Date().toISOString().slice(0, 10);
+
+    const mockLeft = (date: string, slot: string) => { let h = 0; for (const c of date + slot) h = (h * 31 + c.charCodeAt(0)) % 997; return h % 5 === 0 ? 0 : (h % capacity) + 1; };
+    async function fetchDay(date: string): Promise<{ open: boolean; reason?: string; slots: { time: string; left: number; closed: boolean }[] }> {
+      if (!demo) {
+        try {
+          const r = await fetch(`/api/availability?exp=${encodeURIComponent(exp)}&date=${date}`);
+          if (r.ok && (r.headers.get('content-type') ?? '').includes('json')) {
+            const j = await r.json();
+            // prezzi aggiornati dal backoffice
+            for (const t of j.tiers ?? []) { const inp = tierInputs.find((x) => x.value === t.id); if (inp) { inp.dataset.price = String(t.price); inp.parentElement!.querySelector('[data-tier-price]')!.textContent = `€${t.price}`; } }
+            updTotal();
+            return j;
+          }
+        } catch {}
+        demo = true;
+      }
+      if (!days.includes(new Date(date + 'T12:00').getDay())) return { open: false, reason: 'not_offered', slots: [] };
+      return { open: true, slots: slots.map((t) => ({ time: t, left: mockLeft(date, t), closed: false })) };
+    }
+    const render = async () => {
+      chosen = null; box.innerHTML = ''; dateMsg.textContent = '';
+      if (!dateIn.value) return;
+      const day = await fetchDay(dateIn.value);
+      if (!day.open) { dateMsg.textContent = L.closedReason[day.reason ?? 'closed_day'] ?? L.sunday; return; }
+      for (const s of day.slots) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+        b.textContent = `${s.time} · ${s.left ? `${s.left} ${L.left}` : L.full}`;
+        b.disabled = s.closed || s.left < Number(people.value);
+        b.onclick = () => { box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); chosen = s.time; };
+        box.append(b);
+      }
+    };
+    dateIn.addEventListener('change', render);
+    people.addEventListener('change', () => { updTotal(); render(); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!form.checkValidity() || !chosen) { status.textContent = !dateIn.value ? L.pickDate : !chosen ? L.pickTime : ''; form.reportValidity(); return; }
+      if (demo) { status.textContent = L.proto; return; }
+      btn.disabled = true; status.textContent = L.wait;
+      const fd = new FormData(form);
+      try {
+        const r = await fetch('/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ exp, lang, tier: tierInputs.find((x) => x.checked)?.value, date: dateIn.value, time: chosen, people: Number(people.value), name: fd.get('name'), email: fd.get('email'), phone: fd.get('phone') || undefined, terms: fd.get('terms') === 'on', newsletter: fd.get('newsletter') === 'on' }) });
+        const j = await r.json();
+        if (j.checkoutUrl) { location.href = j.checkoutUrl; return; }
+        if (j.confirmUrl) { location.href = j.confirmUrl; return; }
+        status.textContent = L.errors[j.error] ?? L.errors.generic; render();
+      } catch { status.textContent = L.errors.generic; }
+      btn.disabled = false;
+    });
+  }
+</script>

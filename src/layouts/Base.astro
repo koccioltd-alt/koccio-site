@@ -1,0 +1,100 @@
+---
+import '../styles/global.css';
+import site from '../data/site.json';
+import { routes, t, type Lang, type RouteKey } from '../i18n';
+
+interface Props { lang: Lang; page: RouteKey; title: string; description: string; schema?: object[]; noindex?: boolean; overlay?: boolean }
+const { lang, page, title, description, schema = [], noindex = false, overlay = false } = Astro.props;
+const s = t[lang];
+const other: Lang = lang === 'en' ? 'it' : 'en';
+const base = Astro.site!.origin;
+const url = (l: Lang) => base + (routes[page][l] === '/' ? '' : routes[page][l]);
+const r = (k: RouteKey) => routes[k][lang];
+const restaurant = {
+  '@context': 'https://schema.org', '@type': 'Restaurant',
+  name: site.name, legalName: site.legalName, url: base, email: site.email, priceRange: site.priceRange, servesCuisine: 'Italian',
+  address: { '@type': 'PostalAddress', streetAddress: site.street, addressLocality: site.city, addressCountry: site.country },
+  sameAs: [site.instagram],
+  aggregateRating: { '@type': 'AggregateRating', ratingValue: site.google.rating, reviewCount: site.google.reviews, bestRating: 5 },
+  openingHoursSpecification: site.hours.days.map(([d, o, c]) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: 'https://schema.org/' + d, opens: o, closes: c })),
+};
+const graph = page === 'home' ? [restaurant, ...schema] : schema;
+const links: [RouteKey | 'exp', string][] = [['exp', s.nav.experiences], ['menu', s.nav.menu], ['findUs', s.nav.findUs], ['events', s.nav.events]];
+const href = (k: RouteKey | 'exp') => k === 'exp' ? r('home') + (lang === 'en' ? '#experiences' : '#esperienze') : r(k);
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <script is:inline>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("mo")</script>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={url(lang)} />
+  <link rel="alternate" hreflang="en" href={url('en')} />
+  <link rel="alternate" hreflang="it" href={url('it')} />
+  <link rel="alternate" hreflang="x-default" href={url('en')} />
+  {noindex && <meta name="robots" content="noindex" />}
+  <meta name="theme-color" content="#0B0A1F" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Koccio Valletta" />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={url(lang)} />
+  <meta property="og:image" content={base + '/assets/og.jpg'} />
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/fonts/cg400.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/hg400.woff2" as="font" type="font/woff2" crossorigin />
+  {graph.map((g) => <script type="application/ld+json" set:html={JSON.stringify(g)} />)}
+</head>
+<body>
+  <a class="skipl" href="#main">{lang === 'en' ? 'Skip to content' : 'Vai al contenuto'}</a>
+  <div class={overlay ? 'hdr-ov' : ''} style={overlay ? 'position:absolute;left:0;right:0;top:0;z-index:5' : ''}>
+    <header class="hdr wrap">
+      <a class="lock" href={r('home')} aria-label="Koccio Valletta, home"><img src="/assets/koccio_light.svg" alt="" width="52" height="35" /></a>
+      <nav class="nav" aria-label={lang === 'en' ? 'Main' : 'Principale'}>
+        {links.map(([k, label]) => <a class="nl" href={href(k)} aria-current={k === page ? 'page' : undefined}>{label}</a>)}
+        <a class="lang" href={routes[page][other]} hreflang={other} lang={other}>{other.toUpperCase()}</a>
+        <a class="ghost" href={r('table')}>{lang === 'en' ? 'Book' : 'Prenota'}</a>
+        <details class="menu-t">
+          <summary class="ghost" aria-label="Menu">≡</summary>
+          <div class="mp">{links.map(([k, label]) => <a href={href(k)}>{label}</a>)}</div>
+        </details>
+      </nav>
+    </header>
+  </div>
+  <main id="main"><slot /></main>
+  <footer class="ftr">
+    <div class="wrap">
+      <div class="top"><img src="/assets/koccio_light.svg" alt="Koccio Valletta" width="44" height="30" loading="lazy" /><p>Koccio Limited · {site.street}, {site.city}, Malta · {s.closedSunday}</p></div>
+      <ul class="fl">
+        <li><a href={r('privacy')}>Privacy</a></li>
+        <li><a href={r('terms')}>{lang === 'en' ? 'Booking terms' : 'Condizioni di prenotazione'}</a></li>
+        <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
+        <li><a href={site.instagram} rel="noopener">Instagram @kocciovalletta</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script>
+    // Movimento leggero: comparsa allo scroll, parallasse sulle foto, numeri che contano, luce che segue il cursore sulle card.
+    if (document.documentElement.classList.contains('mo')) {
+      const sel = 'main .sec .eb, main .sec .h2, main .sec .body, main .sec .acts, .card, .dl>div, .steps li, .faq details, .arch, .vid, .mlist li, .msec>h2, .form, .mnav, .note';
+      const els = [...document.querySelectorAll<HTMLElement>(sel)].filter((el) => !el.closest('.hero') && !el.parentElement?.closest('[data-r]'));
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const t = e.target as HTMLElement; t.classList.add('in'); io.unobserve(t); setTimeout(() => { t.style.transitionDelay = ''; }, 1600); } }), { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+      const seen = new Map<Element, number>();
+      els.forEach((el) => { const p = el.parentElement!; const i = seen.get(p) ?? 0; seen.set(p, i + 1); el.dataset.r = ''; el.style.transitionDelay = Math.min(i, 6) * 70 + 'ms'; io.observe(el); });
+      // parallasse
+      const px = [...document.querySelectorAll<HTMLElement>('.card .ph img, .arch img, .arch video')];
+      let tick = false;
+      const run = () => { const h = innerHeight; px.forEach((im) => { const r = im.parentElement!.getBoundingClientRect(); if (r.bottom < 0 || r.top > h) return; const k = (r.top + r.height / 2 - h / 2) / h; im.style.transform = `translate3d(0,${(k * -8).toFixed(2)}%,0) scale(1.14)`; }); tick = false; };
+      addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(run); } }, { passive: true }); run();
+      // numeri delle recensioni
+      document.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
+        const to = parseFloat(el.dataset.count!); const o = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; o.disconnect(); const t0 = performance.now();
+          const step = (t: number) => { const k = Math.min(1, (t - t0) / 1400); el.textContent = (to * (1 - Math.pow(1 - k, 3))).toFixed(1); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }, { threshold: 0.6 }); o.observe(el); });
+      // luce sulle card
+      document.querySelectorAll<HTMLElement>('.card').forEach((c) => c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px'); }));
+    }
+  </script>
+</body>
+</html>

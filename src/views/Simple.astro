@@ -1,0 +1,56 @@
+---
+// Pagine semplici: menu, dove siamo, tavoli, eventi privati, privacy, condizioni.
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import menu from '../data/menu.json';
+import { type Lang, type RouteKey } from '../i18n';
+const { lang, page } = Astro.props as { lang: Lang; page: RouteKey };
+const en = lang === 'en';
+const C: Record<string, { title: string; meta: string; kicker: string; h1: string }> = {
+  menu: { title: en ? 'Menu | Koccio Valletta' : 'Menu | Koccio La Valletta', meta: en ? 'The Koccio menu: Italian dishes, wine and aperitivo on St Lucy Street, Valletta.' : 'Il menu di Koccio: piatti italiani, vino e aperitivo in St Lucy Street, La Valletta.', kicker: 'Menu', h1: en ? 'Our menu' : 'Il nostro menu' },
+  findUs: { title: en ? 'Find Us | Koccio, St Lucy Street, Valletta' : 'Dove siamo | Koccio, St Lucy Street, La Valletta', meta: en ? 'Koccio is at 190 St Lucy Street, Valletta, a short walk from City Gate. Directions, opening days and contacts.' : 'Koccio è in St Lucy Street 190, La Valletta, a pochi passi da City Gate. Come arrivare, giorni di apertura e contatti.', kicker: en ? 'Find us' : 'Dove siamo', h1: en ? 'How to find Koccio' : 'Come trovare Koccio' },
+  table: { title: en ? 'Book a Table | Koccio Valletta' : 'Prenota un tavolo | Koccio La Valletta', meta: en ? 'Book a table at Koccio, St Lucy Street, Valletta.' : 'Prenota un tavolo da Koccio, St Lucy Street, La Valletta.', kicker: en ? 'Tables' : 'Tavoli', h1: en ? 'Book a table' : 'Prenota un tavolo' },
+  events: { title: en ? 'Private Events & Groups | Koccio Valletta' : 'Eventi privati e gruppi | Koccio La Valletta', meta: en ? 'Private dinners, tastings and company evenings at Koccio in Valletta.' : 'Cene private, degustazioni e serate aziendali da Koccio a La Valletta.', kicker: en ? 'Groups' : 'Gruppi', h1: en ? 'Private events' : 'Eventi privati' },
+  privacy: { title: 'Privacy | Koccio', meta: en ? 'How Koccio Limited handles your personal data.' : 'Come Koccio Limited tratta i tuoi dati personali.', kicker: 'Legal', h1: 'Privacy policy' },
+  terms: { title: en ? 'Booking Terms | Koccio' : 'Condizioni di prenotazione | Koccio', meta: en ? 'Booking, cancellation and refund terms for Koccio experiences.' : 'Condizioni di prenotazione, cancellazione e rimborso delle esperienze Koccio.', kicker: 'Legal', h1: en ? 'Booking terms' : 'Condizioni di prenotazione' },
+};
+const c = C[page];
+---
+<Base lang={lang} page={page} title={c.title} description={c.meta}>
+  <section class="sec wash-r phead">
+    <div class="wrap">
+      <p class="eb">{c.kicker}</p>
+      <h1 class="h2">{c.h1}</h1>
+      {page === 'findUs' && <>
+        <div class="arch" style="margin-top:32px"><img src="/assets/img/interior.jpg" alt="" loading="lazy" /></div>
+        <p class="body" style="margin-top:24px">{en ? site.streetEn : site.street}, {site.city}, Malta</p>
+        <p class="body" style="margin-top:16px">{en ? 'Walk in through City Gate and down Republic Street, then turn onto Triq Santa Lucija, one of the stepped streets. Look for the open blue door. Access is by steps only.' : 'Entra da City Gate, scendi lungo Republic Street e gira in Triq Santa Lucija, una delle strade a gradini. Cerca la porta blu aperta. L\'accesso è solo a gradini.'} <span class="todo">{en ? 'directions to check' : 'percorso da verificare'}</span></p>
+        <p class="acts"><a class="cta" href={site.mapsUrl} rel="noopener">{en ? 'Open in Google Maps' : 'Apri in Google Maps'}</a></p>
+        <p class="body" style="margin-top:16px">{en ? 'Monday to Thursday 11:00–22:00, Friday and Saturday 11:00–22:30. Closed on Sunday.' : 'Dal lunedì al giovedì 11:00–22:00, venerdì e sabato 11:00–22:30. Domenica chiuso.'}</p>
+        <p class="body" style="margin-top:16px">Email: <a href={`mailto:${site.email}`}>{site.email}</a></p>
+      </>}
+      {page === 'table' && <>
+        <p class="body" style="margin-top:24px">{en ? 'Tables are booked through Brisk. The booking page opens when you tap the button.' : 'I tavoli si prenotano su Brisk. La pagina di prenotazione si apre quando tocchi il pulsante.'}</p>
+        <p class="acts"><a class="cta" href={site.tableBooking.url} rel="noopener">{en ? 'Open table booking' : 'Apri la prenotazione'}</a></p>
+      </>}
+      {page === 'menu' && <>
+        <nav class="mnav" aria-label={en ? 'Menu sections' : 'Sezioni del menu'}>{menu.sections.map((m) => <a href={`#${m.id}`}>{m[lang]}</a>)}</nav>
+        {menu.sections.map((m) => (
+          <section class="msec" id={m.id}>
+            <h2 class="h3">{m[lang]}</h2>
+            {m.items.length ? <ul class="mlist">{m.items.map((i: any) => (
+              <li><div class="mrow"><span class="mn">{i.name}</span><span class="mpr">{i.priceNote ? i.priceNote[lang] : '€' + i.price.toFixed(2).replace('.', en ? '.' : ',')}</span></div><p>{i[lang]}</p></li>
+            ))}</ul> : <p class="body" style="margin-top:12px">{(m as any).note?.[lang]}</p>}
+          </section>
+        ))}
+        <p class="body" style="margin-top:40px;font-size:15px">{menu.allergens[lang]}</p>
+        <p class="acts"><a class="cta" href={site.tableBooking.url} rel="noopener">{en ? 'Book a table' : 'Prenota un tavolo'} <span class="ar" aria-hidden="true">→</span></a></p>
+      </>}
+      {page === 'events' && <>
+        <p class="body" style="margin-top:24px">{en ? 'Private dinners, tastings and company evenings. Tell us the date and the number of guests and we will reply by email.' : 'Cene private, degustazioni e serate aziendali. Dicci la data e il numero di ospiti e ti rispondiamo via email.'}</p>
+        <p class="acts"><a class="cta" href={`mailto:${site.email}?subject=Private%20event`}>{en ? 'Write to us' : 'Scrivici'}</a> <span class="todo">{en ? 'form in phase 2' : 'form nella fase 2'}</span></p>
+      </>}
+      {(page === 'privacy' || page === 'terms') && <p class="note">{en ? 'Legal text to be updated (Stripe, Gmail, Cloudflare; 24-month retention; full refund up to 48 h before).' : 'Testo legale da aggiornare (Stripe, Gmail, Cloudflare; conservazione 24 mesi; rimborso pieno fino a 48 h prima).'}</p>}
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,58 @@
+{
+  "source": "Menu in evidenza 'Menú' su Instagram @kocciovalletta, letto il 29/11/2026. Le descrizioni sono quelle del menu (in inglese), traduzioni IT nostre.",
+  "sections": [
+    { "id": "start", "en": "To start", "it": "Per iniziare", "items": [
+      { "name": "Burrata Parma", "price": 18, "en": "Classic Italian burrata paired with Parma ham.", "it": "Burrata italiana con prosciutto di Parma." },
+      { "name": "Mortadella Parma", "price": 16, "en": "Classic Italian burrata paired with mortadella.", "it": "Burrata italiana con mortadella." },
+      { "name": "Italian Bruschetta", "price": 10.5, "en": "Classic tomato, basil and olive oil on two large slices of toasted bread.", "it": "Pomodoro, basilico e olio d'oliva su due grandi fette di pane tostato." },
+      { "name": "Caprese Bruschetta", "price": 12.5, "en": "Buffalo mozzarella, fresh tomatoes and basil.", "it": "Mozzarella di bufala, pomodoro fresco e basilico." },
+      { "name": "Mediterranean Crostino", "price": 16.5, "en": "Smoked swordfish, creamy burrata and grilled courgette.", "it": "Pesce spada affumicato, burrata cremosa e zucchine grigliate." },
+      { "name": "Koccio Hummus", "price": 9.5, "en": "Our house hummus served with warm bread.", "it": "Il nostro hummus della casa con pane caldo." },
+      { "name": "Fish Carpaccio", "price": 20, "en": "Daily selection of fish with olive oil, lemon and a touch of sea salt.", "it": "Selezione del giorno di pesce con olio, limone e un pizzico di sale marino." },
+      { "name": "Beef Carpaccio", "price": 20, "en": "Thinly sliced raw beef with parmesan, rocket, olive oil and lemon.", "it": "Manzo crudo a fette sottili con parmigiano, rucola, olio e limone." },
+      { "name": "Veg Carpaccio", "price": 16, "en": "Fresh raw vegetable slices, light dressing and Mediterranean flavours.", "it": "Verdure fresche a crudo, condimento leggero e sapori mediterranei." }
+    ]},
+    { "id": "pasta", "en": "Pasta", "it": "Pasta", "items": [
+      { "name": "Pappardelle al Tartufo", "price": 20, "en": "Pappardelle with four cheeses, blue cheese, Parmigiano, Pecorino Romano, cream and truffle.", "it": "Pappardelle ai quattro formaggi, erborinato, Parmigiano, Pecorino Romano, panna e tartufo." },
+      { "name": "Paccheri crema di pomodoro e burrata", "price": 18, "en": "Fresh paccheri with tomato cream, burrata and Parmigiano.", "it": "Paccheri freschi con crema di pomodoro, burrata e Parmigiano." },
+      { "name": "Tagliatelle al ragù di polpo", "price": 20, "en": "Tagliatelle with octopus ragù, tomato sauce and parsley.", "it": "Tagliatelle con ragù di polpo, pomodoro e prezzemolo." },
+      { "name": "Paccheri al pesto e pomodorini", "price": 18, "en": "Paccheri with creamy Genovese pesto and fresh cherry tomatoes.", "it": "Paccheri con pesto genovese cremoso e pomodorini freschi." }
+    ]},
+    { "id": "main", "en": "Mains", "it": "Secondi", "items": [
+      { "name": "Tuna Cacciatora", "price": 24, "en": "Grilled tuna steak with Mediterranean herbs, olive oil and seasonal vegetables. Served with focaccia.", "it": "Trancio di tonno alla griglia con erbe mediterranee, olio e verdure di stagione. Con focaccia." },
+      { "name": "Spiedo Gourmet", "price": 48, "en": "Large octopus skewer with roasted potatoes, seasonal vegetables, daily sauce and focaccia.", "it": "Grande spiedo di polpo con patate al forno, verdure di stagione, salsa del giorno e focaccia." },
+      { "name": "Grilled Octopus", "price": 23, "en": "Whole octopus with Mediterranean spices, roasted potatoes, seasonal vegetables and focaccia.", "it": "Polpo intero in padella con spezie mediterranee, patate al forno, verdure di stagione e focaccia." },
+      { "name": "Caprese", "price": 15.5, "en": "Fresh mozzarella, tomatoes and basil with extra virgin olive oil. Served with focaccia.", "it": "Mozzarella fresca, pomodoro e basilico con olio extravergine. Con focaccia." },
+      { "name": "Meatball Koccio", "price": 15.5, "en": "Homemade meatballs in rich tomato sauce, with freshly baked focaccia.", "it": "Polpette fatte in casa al sugo, con focaccia appena sfornata." },
+      { "name": "Soup of the day", "price": 16, "en": "Ask us what is in the pot today.", "it": "Chiedici cosa c'è oggi in pentola." }
+    ]},
+    { "id": "platters", "en": "Platters", "it": "Taglieri", "items": [
+      { "name": "Apericena", "price": 28, "priceNote": { "en": "1 person €28 · 2 people €38", "it": "1 persona €28 · 2 persone €38" }, "en": "A taste of everything: cured meats, cheeses, meatballs, roasted vegetables and daily specials.", "it": "Un po' di tutto: salumi, formaggi, polpette, verdure arrosto e specialità del giorno." },
+      { "name": "Aperifish", "price": 44, "en": "Seafood board with fish carpaccios, tuna cacciatora, octopus, vegetables and sauces.", "it": "Tagliere di mare con carpacci di pesce, tonno alla cacciatora, polpo, verdure e salse." },
+      { "name": "Cheese Platter", "price": 18, "en": "Three Italian cheeses of different ageing, with honey or jam and warm focaccia.", "it": "Tre formaggi italiani di diversa stagionatura, con miele o confettura e focaccia calda." },
+      { "name": "Salumi", "price": 16, "en": "Three cured meats with warm focaccia.", "it": "Tre salumi con focaccia calda." }
+    ]},
+    { "id": "bread", "en": "In our house bread", "it": "Nel nostro pane", "items": [
+      { "name": "Fish", "price": 18, "en": "Seafood, tuna or smoked swordfish in our warm house bread.", "it": "Mare, tonno o pesce spada affumicato nel nostro pane caldo." },
+      { "name": "Caprese", "price": 15, "en": "Buffalo mozzarella and fresh tomato.", "it": "Mozzarella di bufala e pomodoro fresco." },
+      { "name": "Meatball", "price": 14.5, "en": "Italian-style meatballs in rich tomato sauce.", "it": "Polpette all'italiana al sugo." },
+      { "name": "Vegetarian", "price": 14, "en": "Grilled seasonal vegetables.", "it": "Verdure di stagione grigliate." },
+      { "name": "Octopus", "price": 20, "en": "Tender octopus with Mediterranean flavours.", "it": "Polpo tenero con sapori mediterranei." }
+    ]},
+    { "id": "focacce", "en": "Focacce", "it": "Le focacce", "items": [
+      { "name": "Bologna", "price": 11.5, "en": "Burrata and Italian mortadella in warm artisanal focaccia.", "it": "Burrata e mortadella in focaccia artigianale calda." },
+      { "name": "Polpo", "price": 20, "en": "Marinated octopus with creamy burrata.", "it": "Polpo marinato con burrata cremosa." },
+      { "name": "Valtellina", "price": 18, "en": "Bresaola with fresh rocket and shaved Grana Padano.", "it": "Bresaola con rucola fresca e scaglie di Grana Padano." },
+      { "name": "Parma", "price": 15, "en": "Parma ham and mild provolone.", "it": "Prosciutto di Parma e provolone dolce." },
+      { "name": "Cheese", "price": 14.5, "en": "Mozzarella, pecorino and gorgonzola.", "it": "Mozzarella, pecorino e gorgonzola." },
+      { "name": "Toscana", "price": 14.5, "en": "Tuscan salami and smoked provola.", "it": "Salame toscano e provola affumicata." },
+      { "name": "Caprese", "price": 14.5, "en": "Buffalo mozzarella and fresh tomato.", "it": "Mozzarella di bufala e pomodoro fresco." },
+      { "name": "Vegetariana", "price": 14.5, "en": "Grilled seasonal vegetables with shaved Grana Padano.", "it": "Verdure di stagione grigliate con scaglie di Grana Padano." }
+    ]},
+    { "id": "dolci", "en": "Desserts", "it": "Dolci", "items": [], "note": { "en": "Ask us for today's desserts.", "it": "Chiedici i dolci del giorno." } }
+  ],
+  "allergens": {
+    "en": "Allergens: cereals containing gluten, crustaceans, eggs, fish, peanuts, soy, milk, nuts, celery, mustard, sesame, sulphites, lupin and molluscs. Tell us about any allergy or intolerance before ordering.",
+    "it": "Allergeni: cereali contenenti glutine, crostacei, uova, pesce, arachidi, soia, latte, frutta a guscio, sedano, senape, sesamo, solfiti, lupini e molluschi. Segnalaci allergie o intolleranze prima di ordinare."
+  }
+}
