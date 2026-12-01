@@ -2,7 +2,7 @@
 // Fuso orario del locale: Europe/Malta.
 export interface Env {
   DB: D1Database;
-  SITE_URL?: string; ADMIN_EMAILS?: string; ADMIN_KEY?: string; HOLD_MINUTES?: string;
+  SITE_URL?: string; ADMIN_EMAILS?: string; ADMIN_KEY?: string; TRUST_ACCESS?: string; HOLD_MINUTES?: string;
   STRIPE_SECRET_KEY?: string; STRIPE_WEBHOOK_SECRET?: string; DEV_AUTOCONFIRM?: string;
 }
 export interface Experience {
