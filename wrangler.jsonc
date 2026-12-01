@@ -10,7 +10,7 @@
   ],
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
-    "SITE_URL": "https://www.kocciovalletta.com",
+    "SITE_URL": "https://koccio-site.koccioltd.workers.dev",
     "ADMIN_EMAILS": "koccioltd@gmail.com",
     "HOLD_MINUTES": "30"
   }
