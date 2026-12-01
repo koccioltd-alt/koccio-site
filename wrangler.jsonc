@@ -6,7 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": "./dist", "binding": "ASSETS" },
   "d1_databases": [
-    { "binding": "DB", "database_name": "koccio", "database_id": "TODO-dopo-wrangler-d1-create", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "koccio", "database_id": "b0a3a266-567c-4516-9ec0-3215ad749030", "migrations_dir": "migrations" }
   ],
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
