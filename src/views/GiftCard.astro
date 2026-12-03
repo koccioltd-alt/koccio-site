@@ -1,0 +1,119 @@
+---
+// Pagina "card" del regalo: conferma dopo il pagamento, anteprima, PDF da stampare. Si apre solo con il link segreto (id + token).
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import exps from '../data/experiences.json';
+import { routes, type Lang } from '../i18n';
+const { lang } = Astro.props as { lang: Lang };
+const en = lang === 'en';
+const tierNames = Object.fromEntries(exps['wine-tasting'].tiers.map((t) => [t.id, t.name[lang]]));
+const S = en ? {
+  loading: 'Loading the gift…', notFound: 'We can’t find this gift. Check the link or write to us.', waiting: 'We are confirming your payment. This takes a few seconds…', slow: 'The payment confirmation is taking longer than usual. This page updates on its own; the card will also reach you by email.',
+  readyEb: 'Gift confirmed', ready: 'Your gift is <em>ready.</em>', cardEb: 'Gift card', card: 'A wine tasting at <em>Koccio.</em>',
+  sentNow: (e: string) => `We are sending the card to ${e} right now. You get a copy too.`, sentLater: (e: string, d: string) => `The card goes to ${e} on ${d} at 08:00 (Malta time). You get a copy right away.`,
+  print: 'Download the PDF, print it on A4 and fold it in half. A copy of this card is also on its way to your email.',
+  inactive: 'This card has not been activated yet. If you have just received it, write to us and we will sort it out in a minute.', redeemed: 'This gift has already been used.', expired: 'This gift has expired. Write to us if you think this is a mistake.', voided: 'This gift is no longer valid.',
+  forL: 'for', kind: 'A wine tasting,', from: 'From', codeL: 'Gift code', until: 'Valid until', g1: 'for one guest', g2: 'for two guests', blank: 'to be written by hand',
+  pdf: 'Download PDF', pdfWait: 'Preparing the PDF…', pdfErr: 'We could not create the PDF. Please try again.', book: 'Choose the date', copy: 'Copy the code', copied: 'Copied', help: 'Questions? Write to us', demo: 'Preview with sample data.',
+} : {
+  loading: 'Carichiamo il regalo…', notFound: 'Non troviamo questo regalo. Controlla il link o scrivici.', waiting: 'Stiamo confermando il pagamento. Ci vogliono pochi secondi…', slow: 'La conferma del pagamento sta richiedendo più del solito. Questa pagina si aggiorna da sola; la card ti arriva anche via email.',
+  readyEb: 'Regalo confermato', ready: 'Il tuo regalo è <em>pronto.</em>', cardEb: 'Card regalo', card: 'Una degustazione da <em>Koccio.</em>',
+  sentNow: (e: string) => `Stiamo spedendo la card a ${e} proprio ora. Una copia arriva anche a te.`, sentLater: (e: string, d: string) => `La card parte per ${e} il ${d} alle 08:00 (ora di Malta). Una copia ti arriva subito.`,
+  print: 'Scarica il PDF, stampalo in A4 e piegalo a metà. Una copia di questa card ti arriva anche via email.',
+  inactive: 'Questa card non è ancora stata attivata. Se l’hai appena ricevuta, scrivici e la sistemiamo in un minuto.', redeemed: 'Questo regalo è già stato usato.', expired: 'Questo regalo è scaduto. Scrivici se pensi sia un errore.', voided: 'Questo regalo non è più valido.',
+  forL: 'per', kind: 'Una degustazione di vini,', from: 'Da parte di', codeL: 'Codice regalo', until: 'Valido fino al', g1: 'per una persona', g2: 'per due persone', blank: 'da scrivere a mano',
+  pdf: 'Scarica il PDF', pdfWait: 'Prepariamo il PDF…', pdfErr: 'Non siamo riusciti a creare il PDF. Riprova.', book: 'Scegli la data', copy: 'Copia il codice', copied: 'Copiato', help: 'Domande? Scrivici', demo: 'Anteprima con dati di esempio.',
+};
+const strings = { ...S, sentNow: S.sentNow('§'), sentLater: S.sentLater('§', '¤') };
+---
+<Base lang={lang} page="giftCard" title={en ? 'Your gift · Koccio' : 'Il tuo regalo · Koccio'} description={en ? 'A wine tasting gift at Koccio, Valletta.' : 'Un regalo: degustazione da Koccio, La Valletta.'} noindex>
+  <section class="sec wash phead">
+    <div class="wrap two wt" data-gcard data-lang={lang} data-s={JSON.stringify(strings)} data-tiers={JSON.stringify(tierNames)} data-wine={routes.wine[lang]} data-site={Astro.site!.origin}>
+      <div>
+        <p class="eb" data-eb>{S.cardEb}</p>
+        <h1 class="h2" data-h set:html={S.card}></h1>
+        <p class="body" data-msg style="margin-top:24px" aria-live="polite">{S.loading}</p>
+        <div class="acts" data-acts></div>
+        <p class="body" style="margin-top:40px"><a href={`mailto:${site.email}`}>{S.help}</a> · <a href={routes.giftTerms[lang]}>{en ? 'Gift terms' : 'Condizioni del regalo'}</a></p>
+      </div>
+      <div class="gc" data-card hidden>
+        <div class="gc-f">
+          <img src="/assets/koccio_light.svg" alt="Koccio" width="84" height="56" />
+          <p class="gt">{S.kind}<br /><span>{S.forL}</span> <em data-rec></em></p>
+          <p class="gm" data-meta></p>
+        </div>
+        <div class="gc-b">
+          <p class="gmsg" data-m></p>
+          <p class="gfrom" data-from></p>
+          <div class="gc-code"><small>{S.codeL}</small><b data-code></b><p class="gexp" data-exp></p></div>
+          <div class="gc-qr" data-qr></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+<script>
+  import qrcode from 'qrcode-generator';
+  const root = document.querySelector<HTMLElement>('[data-gcard]')!;
+  const S = JSON.parse(root.dataset.s!), T = JSON.parse(root.dataset.tiers!), lang = root.dataset.lang as 'en' | 'it';
+  const q = new URLSearchParams(location.search);
+  const id = q.get('g'), tok = q.get('t'), fresh = q.get('new') === '1';
+  const $ = <E extends HTMLElement>(s: string) => root.querySelector<E>(s)!;
+  const msg = $('[data-msg]'), acts = $('[data-acts]'), card = $('[data-card]');
+  const day = (iso: string) => new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Malta' }).format(new Date(iso));
+  let demo = false;
+
+  function button(label: string, cls: string, on: (b: HTMLButtonElement) => void) { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = () => on(b); acts.append(b); return b; }
+
+  function show(g: any) {
+    const live = g.status === 'active' || g.status === 'inactive';
+    const redeem = `${root.dataset.site}${root.dataset.wine}?gift=${g.code}`;
+    if (fresh && g.status === 'active') { $('[data-eb]').textContent = S.readyEb; $('[data-h]').innerHTML = S.ready; }
+    card.hidden = false;
+    $('[data-rec]').textContent = g.recipient_name || '________';
+    $('[data-meta]').textContent = `${T[g.tier] ?? g.tier} · ${g.people === 1 ? S.g1 : S.g2}`;
+    $('[data-m]').textContent = g.message || ''; $('[data-m]').hidden = !g.message;
+    $('[data-from]').textContent = g.from_name ? `${S.from} ${g.from_name}` : ''; $('[data-from]').hidden = !g.from_name;
+    $('[data-code]').textContent = g.code;
+    $('[data-exp]').textContent = g.expires_at ? `${S.until} ${day(g.expires_at)}` : '';
+    const qr = qrcode(0, 'M'); qr.addData(redeem); qr.make();
+    $('[data-qr]').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    $('[data-qr]').hidden = !live;
+    msg.textContent = g.status === 'redeemed' ? S.redeemed : g.status === 'expired' ? S.expired : g.status === 'void' ? S.voided : g.status === 'inactive' ? (g.recipient_name ? S.inactive : '')
+      : !fresh ? '' : g.delivery === 'email' ? (g.send_at && !g.sent_at && g.send_at > new Date().toISOString() ? S.sentLater.replace('§', g.recipient_email).replace('¤', day(g.send_at)) : S.sentNow.replace('§', g.recipient_email)) : S.print;
+    if (demo) msg.textContent += ' ' + S.demo;
+    acts.innerHTML = '';
+    if (!live) return;
+    button(S.pdf, 'cta', async (b) => {
+      b.disabled = true; const old = b.textContent; b.textContent = S.pdfWait;
+      try {
+        const { buildGiftPdf } = await import('../lib/giftpdf');
+        const bytes = await buildGiftPdf({ code: g.code, tierName: T[g.tier] ?? g.tier, people: g.people, recipient: g.recipient_name || '', from: g.from_name || '', message: g.message || '', expires: g.expires_at ? day(g.expires_at) : '', url: redeem, lang });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })); a.download = `koccio-gift-${g.code}.pdf`; document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      } catch (e) { console.error(e); msg.textContent = S.pdfErr; }
+      b.disabled = false; b.textContent = old;
+    });
+    if (g.status === 'active' && !fresh) { const a = document.createElement('a'); a.className = 'cta ol'; a.href = redeem; a.textContent = S.book + ' →'; acts.append(a); }
+    button(S.copy, 'cta ol', (b) => { navigator.clipboard?.writeText(g.code).then(() => { b.textContent = S.copied; setTimeout(() => { b.textContent = S.copy; }, 1600); }); });
+  }
+
+  // Dopo il pagamento il regalo diventa valido quando arriva il webhook di Stripe: si aspetta qui, senza mai crearlo dalla pagina.
+  let tries = 0;
+  async function load() {
+    try {
+      const r = await fetch(`/api/gift?g=${encodeURIComponent(id ?? '')}&t=${encodeURIComponent(tok ?? '')}`);
+      const isJson = (r.headers.get('content-type') ?? '').includes('json');
+      if (r.status === 404 && isJson) { msg.textContent = S.notFound; return; }
+      if (!r.ok || !isJson) throw new Error();
+      const g = await r.json();
+      if (g.status === 'pending') { msg.textContent = tries > 20 ? S.slow : S.waiting; if (tries++ < 90) setTimeout(load, tries < 15 ? 2000 : 5000); return; }
+      show(g);
+    } catch {
+      if (tries++ < 3 && id) { setTimeout(load, 2000); return; }
+      if (!id) { demo = true; show({ status: 'active', code: 'KOC-7HGT-2MPQ', tier: 'italian', people: 2, recipient_name: 'Giulia', from_name: 'Marco', message: lang === 'it' ? 'Buon compleanno. Ci andiamo insieme?' : 'Happy birthday. Shall we go together?', delivery: 'print', expires_at: new Date(Date.now() + 180 * 86400000).toISOString() }); }
+      else msg.textContent = S.notFound;
+    }
+  }
+  load();
+</script>

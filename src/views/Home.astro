@@ -50,6 +50,7 @@ const anchor = en ? 'experiences' : 'esperienze';
               <p class="body">{e.intro[lang]}</p>
               <p class="price">{(e as any).tiers ? <small style="display:inline;margin-right:8px">{en ? 'from' : 'da'}</small> : null}€{e.price}<small>{s.perPerson}</small></p>
               <a class="cta" href={e.path[lang]}>{s.book} <span class="ar" aria-hidden="true">→</span></a>
+              <a class="tl" href={routes.gift[lang]} style="align-self:flex-start">{en ? 'Give it as a gift' : 'Regalala'} <span aria-hidden="true">→</span></a>
             </div>
           </article>
         ))}

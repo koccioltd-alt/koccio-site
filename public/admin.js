@@ -52,7 +52,7 @@
       experiences: [{ id: 'wine-tasting', name_it: 'Degustazione di vini', name_en: 'Wine tasting', price_cents: 4000, tiers: [{ id: 'maltese', name_it: 'Locale maltese', price_cents: 4000, active: 1 }, { id: 'italian', name_it: 'Italiano', price_cents: 5000, active: 1 }, { id: 'premium', name_it: 'Premium', price_cents: 6000, active: 1 }], capacity: 10, days: [1, 2, 3, 4, 5], slots: ['12:00', '18:00'], bookings_open: 1, min_notice_hours: 2 }],
       hours: [0, 1, 2, 3, 4, 5, 6].map(function (d) { return { dow: d, opens: d ? '11:00' : null, closes: d === 5 || d === 6 ? '22:30' : d ? '22:00' : null, closed: d ? 0 : 1 }; }),
       closures: [{ date: '2026-12-25', experience_id: '*', reason: 'Natale' }, { date: '2026-12-26', experience_id: '*', reason: 'Santo Stefano' }],
-      overrides: [], bookings: [],
+      overrides: [], bookings: [], gifts: [],
     };
     var names = ['Laura B.', 'Tom W.', 'Marco R.', 'Sophie L.', 'Anna K.', 'James P.', 'Elena C.'];
     for (var i = 0; i < 14; i++) {
@@ -71,7 +71,7 @@
     }
     return {
       get: function (date) {
-        return Promise.resolve({ date: date, today: today, experiences: db.experiences, hours: db.hours,
+        return Promise.resolve({ date: date, today: today, experiences: db.experiences, hours: db.hours, gifts: db.gifts, giftMonths: 6, now: new Date().toISOString(),
           closures: db.closures.filter(function (c) { return c.date >= today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }),
           days: db.experiences.map(function (e) { var a = avail(e, date); a.exp = e.id; a.overrides = db.overrides.filter(function (o) { return o.experience_id === e.id && o.date === date; }); return a; }),
           bookings: db.bookings.filter(function (b) { return b.date === date && (b.status === 'paid' || b.status === 'hold'); }).sort(function (a, b) { return a.time < b.time ? -1 : 1; }) });
@@ -92,6 +92,10 @@
             var tr = (e.tiers || []).filter(function (t) { return t.id === a.tier; })[0]; db.bookings.push({ id: 'm' + Date.now(), experience_id: a.exp, date: a.date, time: a.time, people: a.people, name: a.name, email: a.email || '', phone: a.phone || '', lang: 'en', status: 'paid', source: 'manual', tier: a.tier, amount_cents: (tr ? tr.price_cents : e.price_cents) * a.people, arrived: 0, note: a.note || '' }); break;
           case 'set_tier': (e.tiers || []).forEach(function (t) { if (t.id === a.tier) { t.price_cents = Math.round(a.price * 100); t.active = a.active === false ? 0 : 1; } }); break;
           case 'set_arrived': db.bookings.forEach(function (b) { if (b.id === a.id) b.arrived = a.arrived ? 1 : a.noShow ? -1 : 0; }); break;
+          case 'gift_batch': for (var gi = 0; gi < a.count; gi++) db.gifts.unshift({ id: 'g' + Date.now() + gi, token: 'demo', code: 'KOC-DEMO-' + String(1000 + db.gifts.length), tier: a.tier, people: a.people, value_cents: 0, source: 'batch', status: 'inactive', note: a.note }); break;
+          case 'gift_activate': db.gifts.forEach(function (g) { if (g.id === a.id) { g.status = 'active'; g.expires_at = new Date(Date.now() + 182 * 86400000).toISOString(); } }); break;
+          case 'gift_extend': db.gifts.forEach(function (g) { if (g.id === a.id) g.expires_at = new Date(Date.parse(g.expires_at) + 91 * 86400000).toISOString(); }); break;
+          case 'gift_void': db.gifts.forEach(function (g) { if (g.id === a.id) g.status = 'void'; }); break;
           case 'cancel_booking': db.bookings.forEach(function (b) { if (b.id === a.id) b.status = 'cancelled'; }); break;
         }
         return Promise.resolve({ ok: true });
@@ -154,7 +158,7 @@
     h += '<section class="panel"><div class="row sp"><h2>Prenotazioni</h2><span class="pill">' + s.bookings.reduce(function (a, b) { return a + b.people; }, 0) + ' persone</span></div>';
     if (!s.bookings.length) h += '<p class="sub" style="margin-top:8px">Nessuna prenotazione per questo giorno.</p>';
     s.bookings.forEach(function (b) {
-      h += '<div class="bk"><span class="t">' + esc(b.time) + '</span><div><span class="n">' + esc(b.name) + '</span> · ' + b.people + (b.people > 1 ? ' persone' : ' persona') + (b.tier ? ' · <b>' + esc(tierName(b)) + '</b>' : '') + '<br><span class="m">' + (STATUS[b.status] || b.status) + ' · ' + (b.source === 'manual' ? 'a mano' : 'sito') + (b.lang === 'it' ? ' · IT' : ' · EN') + (b.phone ? ' · ' + esc(b.phone) : '') + (b.email ? ' · ' + esc(b.email) : '') + '</span>' + mailLine(b) + '</div>';
+      h += '<div class="bk"><span class="t">' + esc(b.time) + '</span><div><span class="n">' + esc(b.name) + '</span> · ' + b.people + (b.people > 1 ? ' persone' : ' persona') + (b.tier ? ' · <b>' + esc(tierName(b)) + '</b>' : '') + '<br><span class="m">' + (STATUS[b.status] || b.status) + ' · ' + (b.source === 'manual' ? 'a mano' : b.source === 'gift' ? 'regalo ' + esc(b.gift_code || '') : 'sito') + (b.lang === 'it' ? ' · IT' : ' · EN') + (b.phone ? ' · ' + esc(b.phone) : '') + (b.email ? ' · ' + esc(b.email) : '') + '</span>' + mailLine(b) + '</div>';
       h += '<div class="a"><button class="ib ' + (b.arrived === 1 ? 'on' : '') + '" data-a="arrived" data-id="' + esc(b.id) + '" data-v="' + (b.arrived === 1 ? 0 : 1) + '">Arrivato</button><button class="ib ' + (b.arrived === -1 ? 'on' : '') + '" data-a="noshow" data-id="' + esc(b.id) + '" data-v="' + (b.arrived === -1 ? 0 : 1) + '">No-show</button><button class="ib warn" data-a="cancel" data-id="' + esc(b.id) + '" data-src="' + b.source + '">Annulla</button></div></div>';
     });
     h += '<details style="margin-top:12px"><summary class="tl">Aggiungi prenotazione a mano</summary><form class="f" id="manual"><div class="g2"><div><label>Turno</label><select name="slot">' + s.experiences.map(function (e) { return e.slots.map(function (t) { return '<option value="' + e.id + '|' + t + '">' + t + ' · ' + esc(e.name_it) + '</option>'; }).join(''); }).join('') + '</select></div><div><label>Persone</label><input name="people" type="number" min="1" max="10" value="2" required></div></div>' + (s.experiences[0] && (s.experiences[0].tiers || []).length ? '<label>Percorso</label><select name="tier">' + s.experiences[0].tiers.filter(function (t) { return t.active; }).map(function (t) { return '<option value="' + t.id + '">' + esc(t.name_it) + ' · €' + t.price_cents / 100 + '</option>'; }).join('') + '</select>' : '') + '<label>Nome</label><input name="name" required><div class="g2"><div><label>Telefono</label><input name="phone" type="tel"></div><div><label>Email</label><input name="email" type="email"></div></div><label>Nota</label><input name="note" placeholder="es. GetYourGuide, allergie"><p class="acts"><button class="cta" type="submit">Aggiungi</button></p></form></details>';
@@ -180,6 +184,34 @@
     s.experiences.forEach(function (e) {
       h += '<details class="panel"><summary><h2>Impostazioni ' + esc(e.name_it.toLowerCase()) + '</h2><p class="sub">Posti, prezzi dei percorsi, turni e giorni.</p></summary><form class="f" data-form="exp" data-exp="' + e.id + '"><div class="g2"><div><label>Posti per turno</label><input name="capacity" type="number" min="0" max="200" value="' + e.capacity + '"></div><div><label>Turni (separati da virgola)</label><input name="slots" value="' + e.slots.join(', ') + '"></div></div>' + (e.tiers || []).map(function (t) { return '<div class="g2"><div><label>Prezzo ' + esc(t.name_it) + ' (€)</label><input name="tp_' + t.id + '" type="number" min="0" step="1" value="' + t.price_cents / 100 + '"></div><div><label>&nbsp;</label><label class="row" style="gap:6px;margin:0;text-transform:none;letter-spacing:0;font-size:15px;color:var(--soft)"><input type="checkbox" name="ta_' + t.id + '" ' + (t.active ? 'checked' : '') + ' style="width:20px;min-height:20px;height:20px;accent-color:var(--lilac)"> in vendita</label></div></div>'; }).join('') + '<label>Giorni</label><div class="row">' + [1, 2, 3, 4, 5, 6, 0].map(function (x) { return '<label class="row" style="gap:6px;margin:0;text-transform:none;letter-spacing:0;font-size:15px;color:var(--soft)"><input type="checkbox" name="d' + x + '" ' + (e.days.indexOf(x) >= 0 ? 'checked' : '') + ' style="width:20px;min-height:20px;height:20px;accent-color:var(--lilac)">' + DAYS_SHORT[x] + '</label>'; }).join('') + '</div><p class="acts"><button class="cta" type="submit">Salva</button></p></form></details>';
     });
+    // regali
+    var gifts = s.gifts || [], nowIso = s.now || new Date().toISOString();
+    var GST = { active: ['Valido', 'ok'], inactive: ['Da attivare', ''], redeemed: ['Usato', ''], void: ['Annullato', 'no'], expired: ['Scaduto', 'no'] };
+    var TN = { maltese: 'Locale maltese', italian: 'Italiano', premium: 'Premium' };
+    function gstate(g) { return g.status === 'active' && g.expires_at && g.expires_at < nowIso ? 'expired' : g.status; }
+    function dshort(iso) { return iso ? new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Malta' }) : ''; }
+    var sold = gifts.filter(function (g) { return g.source === 'purchase' && g.status !== 'void'; });
+    h += '<details class="panel" open><summary><h2>Regali</h2><p class="sub">' + gifts.filter(function (g) { return gstate(g) === 'active'; }).length + ' validi · ' + gifts.filter(function (g) { return g.status === 'inactive'; }).length + ' card da attivare · ' + gifts.filter(function (g) { return g.status === 'redeemed'; }).length + ' usati · venduti online €' + (sold.reduce(function (a, g) { return a + g.value_cents; }, 0) / 100) + '</p></summary>';
+    if (!gifts.length) h += '<p class="sub" style="margin-top:10px">Nessun regalo ancora.</p>';
+    var gf = render.gf || 'open';
+    h += '<div class="row" style="margin-top:12px">' + [['open', 'Validi e da attivare'], ['all', 'Tutti']].map(function (x) { return '<button class="ib ' + (gf === x[0] ? 'on' : '') + '" data-a="gfilter" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    gifts.filter(function (g) { var st = gstate(g); return gf === 'all' || st === 'active' || st === 'inactive'; }).forEach(function (g) {
+      var st = gstate(g), lab = GST[st] || [st, ''];
+      h += '<div class="bk" style="grid-template-columns:1fr auto"><div><span class="n" style="letter-spacing:.06em">' + esc(g.code) + '</span> · ' + esc(TN[g.tier] || g.tier) + ' · ' + g.people + (g.people > 1 ? ' persone' : ' persona') + '<br><span class="m">';
+      h += g.source === 'batch' ? 'Card fisica' + (g.note ? ' · ' + esc(g.note) : '') : 'Online €' + g.value_cents / 100 + ' · ' + esc(g.buyer_name) + ' (' + esc(g.buyer_email) + ') per ' + esc(g.recipient_name) + ' · ' + (g.delivery === 'email' ? 'email a ' + esc(g.recipient_email) + (g.sent_at ? ' ✓ inviata' : g.send_at && g.send_at > nowIso ? ' programmata ' + dshort(g.send_at) : ' in attesa di invio') : 'da stampare');
+      h += g.expires_at ? '<br>Scade ' + dshort(g.expires_at) : '';
+      h += g.status === 'redeemed' ? ' · usato' + (g.used_for ? ' per il ' + esc(g.used_for) : '') : '';
+      h += '</span></div><span class="pill ' + lab[1] + '" style="align-self:start">' + lab[0] + '</span><div class="a">';
+      h += '<a class="ib" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="/it/regalo-card?g=' + esc(g.id) + '&t=' + esc(g.token) + '">Card e PDF</a>';
+      if (st === 'inactive') h += '<button class="ib on" data-a="gactivate" data-id="' + esc(g.id) + '">Attiva (consegnata)</button>';
+      if (st === 'active' || st === 'expired') h += '<button class="ib" data-a="gextend" data-id="' + esc(g.id) + '">Proroga 3 mesi</button>';
+      if (g.source === 'purchase' && (st === 'active' || st === 'redeemed')) h += '<button class="ib" data-a="gresend" data-id="' + esc(g.id) + '" data-email="' + esc(g.recipient_email || '') + '">Rimanda email</button>';
+      if (st === 'active' || st === 'inactive' || st === 'expired') h += '<button class="ib warn" data-a="gvoid" data-id="' + esc(g.id) + '" data-src="' + g.source + '">Annulla' + (g.source === 'purchase' ? ' / rimborsa' : '') + '</button>';
+      h += '</div></div>';
+    });
+    h += '<details style="margin-top:12px"><summary class="tl">Crea card fisiche</summary><form class="f" id="gbatch"><p class="sub" style="margin-top:10px">Codici senza acquisto online, per le card da vendere o regalare in sala. Nascono "da attivare": tocca Attiva quando consegni la card e da lì partono i ' + (s.giftMonths || 6) + ' mesi.</p><div class="g2"><div><label>Percorso</label><select name="tier">' + ((s.experiences[0] || {}).tiers || []).map(function (t) { return '<option value="' + t.id + '">' + esc(t.name_it) + '</option>'; }).join('') + '</select></div><div><label>Persone</label><select name="people"><option value="1">1</option><option value="2" selected>2</option></select></div></div><div class="g2"><div><label>Quante card</label><input name="count" type="number" min="1" max="50" value="10"></div><div><label>Lingua della card</label><select name="lang"><option value="en">English</option><option value="it">Italiano</option></select></div></div><label>Nota (facoltativa)</label><input name="note" maxlength="120" placeholder="es. Natale 2026"><p class="acts"><button class="cta" type="submit">Crea le card</button></p></form></details>';
+    h += '<p class="acts"><a class="tl" href="/api/admin/gifts.csv" data-a="gcsv">Scarica tutti i regali (CSV) →</a></p></details>';
+
     h += '<p class="acts"><a class="tl" href="/api/admin/export.csv" data-a="export">Scarica tutte le prenotazioni (CSV) →</a></p>';
     h += '</div></div>';
     app.innerHTML = h;
@@ -191,6 +223,12 @@
     app.querySelectorAll('[data-a]').forEach(function (b) {
       b.addEventListener('click', function (ev) {
         var a = b.dataset.a, ds = b.dataset;
+        if (a === 'gfilter') { render.gf = ds.v; render(); return; }
+        if (a === 'gcsv') { ev.preventDefault(); if (api !== real) return toast('Nella demo l’export non è attivo'); fetch('/api/admin/gifts.csv', { headers: headers(), credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(); return r.blob(); }).then(function (bl) { var l = document.createElement('a'); l.href = URL.createObjectURL(bl); l.download = 'koccio-regali.csv'; document.body.appendChild(l); l.click(); l.remove(); }).catch(function () { toast('Export non riuscito'); }); return; }
+        if (a === 'gactivate') { if (!confirm('Attivare questa card? Da oggi partono i mesi di validità.')) return; act({ action: 'gift_activate', id: ds.id }, 'Card attivata'); }
+        if (a === 'gextend') act({ action: 'gift_extend', id: ds.id, months: 3 }, 'Scadenza prorogata di 3 mesi');
+        if (a === 'gresend') { var em = prompt('Rimando le email del regalo. Email del destinatario (lascia così per non cambiarla):', ds.email); if (em === null) return; act({ action: 'gift_resend', id: ds.id, recipientEmail: em && em !== ds.email ? em : undefined }, 'Email rimesse in invio'); }
+        if (a === 'gvoid') { if (!confirm('Annullare questo regalo? Il codice non sarà più utilizzabile.')) return; var grf = ds.src === 'purchase' && confirm('Rimborsare chi l’ha comprato con Stripe?'); act({ action: 'gift_void', id: ds.id, refund: grf }, 'Regalo annullato'); }
         if (a === 'export') { if (api !== real) { ev.preventDefault(); toast('Nella demo l’export non è attivo'); } return; }
         if (a === 'close-day') { var why = prompt('Motivo della chiusura (facoltativo)', ''); if (why === null) return; act({ action: 'add_closure', exp: '*', date: d, reason: why }, 'Giorno chiuso'); }
         if (a === 'reopen-day') act({ action: 'remove_closure', exp: '*', date: d }, 'Giorno riaperto');
@@ -200,7 +238,7 @@
         if (a === 'block') act({ action: 'set_slot', exp: ds.exp, date: d, time: ds.time, closed: ds.closed === '1', blocked: Math.max(0, +ds.blocked + +ds.d) }, 'Posti bloccati aggiornati');
         if (a === 'arrived') act({ action: 'set_arrived', id: ds.id, arrived: ds.v === '1' }, 'Segnato');
         if (a === 'noshow') act({ action: 'set_arrived', id: ds.id, noShow: ds.v === '1' }, 'Segnato');
-        if (a === 'cancel') { if (!confirm('Annullare questa prenotazione?')) return; var rf = ds.src === 'web' && confirm('Rimborsare il pagamento con Stripe?'); act({ action: 'cancel_booking', id: ds.id, refund: rf }, 'Prenotazione annullata'); }
+        if (a === 'cancel') { if (!confirm('Annullare questa prenotazione?')) return; var rf = ds.src === 'gift' ? confirm('Era una prenotazione con codice regalo. Vuoi che il codice torni valido?') : ds.src === 'web' && confirm('Rimborsare il pagamento con Stripe?'); act({ action: 'cancel_booking', id: ds.id, refund: rf }, 'Prenotazione annullata'); }
       });
     });
     var hf = $('#hours');
@@ -208,6 +246,8 @@
     hf.onsubmit = function (e) { e.preventDefault(); act({ action: 'set_hours', hours: [0, 1, 2, 3, 4, 5, 6].map(function (x) { return { dow: x, opens: hf['o' + x].value, closes: hf['c' + x].value, closed: hf['x' + x].checked }; }) }, 'Orari salvati'); };
     var cf = $('#closure');
     cf.onsubmit = function (e) { e.preventDefault(); act({ action: 'add_closure', exp: cf.exp.value, date: cf.from.value, to: cf.to.value || cf.from.value, reason: cf.reason.value }, 'Chiusura aggiunta'); };
+    var gb = $('#gbatch');
+    if (gb) gb.onsubmit = function (e) { e.preventDefault(); act({ action: 'gift_batch', tier: gb.tier.value, people: +gb.people.value, count: +gb.count.value, lang: gb.lang.value, note: gb.note.value }, 'Card create: sono in elenco, da attivare'); };
     var mf = $('#manual');
     mf.onsubmit = function (e) { e.preventDefault(); var p = mf.slot.value.split('|'); act({ action: 'add_manual_booking', exp: p[0], time: p[1], date: d, people: +mf.people.value, name: mf.name.value, phone: mf.phone.value, email: mf.email.value, note: mf.note.value, tier: mf.tier ? mf.tier.value : undefined }, 'Prenotazione aggiunta'); };
     app.querySelectorAll('[data-form=exp]').forEach(function (f) {

@@ -202,3 +202,37 @@ h1,h2,h3{font-family:var(--serif);font-weight:400;text-wrap:balance}
 .incl{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
 .incl span{padding:10px 16px;border-radius:999px;border:1px solid var(--line);color:var(--cream);font-size:15px}
 .form fieldset legend{margin-top:14px}
+/* regalo: card (anteprima su /gift e pagina card) */
+.gc{border:1px solid rgba(185,182,224,.38);border-radius:22px;overflow:hidden;background:radial-gradient(130% 90% at 100% 0%,var(--tint) 0%,rgba(26,24,72,0) 100%),var(--ink);box-shadow:0 40px 80px -40px rgba(0,0,0,.8)}
+.gc-f{padding:36px 28px 28px;text-align:center;border-bottom:1px solid var(--line)}
+.gc-f img{width:84px;height:auto;margin:0 auto 22px;display:block}
+.gc-f .gt{font:400 clamp(30px,5vw,40px)/1.08 var(--serif);color:var(--cream);overflow-wrap:anywhere}
+.gc-f .gt em{color:var(--lilac)}
+.gc-f .gm{margin-top:16px;font:500 12px/1.5 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.gc-b{padding:26px 28px 30px;text-align:center}
+.gc-b .gmsg{font:400 italic 20px/1.45 var(--serif);color:var(--soft);white-space:pre-line;overflow-wrap:anywhere}
+.gc-b .gfrom{margin-top:14px;font-size:15px;color:var(--lilac)}
+.gc-code{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+.gc-code small{display:block;font:500 11px/1.4 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.gc-code b{display:block;margin-top:6px;font:500 clamp(22px,5vw,28px)/1.2 var(--sans);letter-spacing:.1em;color:var(--cream)}
+.gc-code .gexp{margin-top:8px;font-size:14px;color:var(--mute)}
+.gc-qr{width:132px;height:132px;margin:18px auto 0;padding:10px;border-radius:14px;background:var(--cream)}
+.gc-qr svg{display:block;width:100%;height:100%}
+.gopt{display:grid;gap:8px}
+@media (min-width:520px){.gopt.g2{grid-template-columns:1fr 1fr}.gopt.g3{grid-template-columns:1fr 1fr 1fr}}
+.form textarea{width:100%;min-height:120px;padding:12px 16px;font:400 17px/1.4 var(--sans);color:var(--cream);background:rgba(243,239,230,.04);border:1px solid var(--line);border-radius:14px;resize:vertical}
+.form textarea:focus-visible{border-color:var(--lilac)}
+.form .cnt{margin-top:6px;font-size:13px;color:var(--mute);text-align:right}
+.form .tier small{display:block;margin-top:4px;font:400 14px/1.4 var(--sans);letter-spacing:0;text-transform:none;color:var(--mute)}
+.form .tier span.col{display:block}
+.form .tier span.col>span{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:0;padding:0;border:0;background:none}
+.form .step{margin-top:30px;padding-top:6px;border-top:1px solid var(--line)}
+.form .step:first-of-type{margin-top:8px;border-top:0}
+.form .step>h3{margin-top:18px;font:400 26px/1.15 var(--serif);color:var(--cream)}
+.giftlink{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;background:none;border:0;padding:0;color:var(--lilac);font:500 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.giftbox{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}
+.giftbox button{min-height:52px;padding:0 20px;border-radius:14px;border:1px solid rgba(243,239,230,.4);background:transparent;color:var(--cream);font:500 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.giftok{margin-top:10px;padding:14px 16px;border:1px solid rgba(191,230,200,.4);border-radius:14px;color:#BFE6C8;font-size:15px;line-height:1.5}
+.giftok button{background:none;border:0;padding:0;margin-left:6px;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit}
+.tier.locked{opacity:.4;pointer-events:none}
+.giftlink[hidden],.giftok[hidden]{display:none}
