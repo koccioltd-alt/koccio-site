@@ -18,6 +18,10 @@ const restaurant = {
   aggregateRating: { '@type': 'AggregateRating', ratingValue: site.google.rating, reviewCount: site.google.reviews, bestRating: 5 },
   openingHoursSpecification: site.hours.days.map(([d, o, c]) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: 'https://schema.org/' + d, opens: o, closes: c })),
 };
+const pixel = (site as { metaPixel?: string }).metaPixel ?? '';
+const ck = lang === 'en'
+  ? { t: 'We use a Meta cookie to measure our ads (for example, how many gift cards come from Instagram). Nothing else.', y: 'Accept', n: 'Decline', p: 'Privacy' }
+  : { t: 'Usiamo un cookie di Meta per misurare le nostre pubblicità (per esempio quante gift card arrivano da Instagram). Nient\u2019altro.', y: 'Accetto', n: 'Rifiuto', p: 'Privacy' };
 const graph = page === 'home' ? [restaurant, ...schema] : schema;
 const links: [RouteKey | 'exp', string][] = [['exp', s.nav.experiences], ['menu', s.nav.menu], ['findUs', s.nav.findUs], ['events', s.nav.events]];
 const href = (k: RouteKey | 'exp') => k === 'exp' ? r('home') + (lang === 'en' ? '#experiences' : '#esperienze') : r(k);
@@ -46,6 +50,23 @@ const href = (k: RouteKey | 'exp') => k === 'exp' ? r('home') + (lang === 'en' ?
   <link rel="preload" href="/assets/fonts/cg400.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/assets/fonts/hg400.woff2" as="font" type="font/woff2" crossorigin />
   {graph.map((g) => <script type="application/ld+json" set:html={JSON.stringify(g)} />)}
+  {pixel && <script is:inline define:vars={{ pixel }}>
+    // Pixel Meta solo dopo il consenso (Malta = UE). window.kTrack(evento, dati) è sicuro da chiamare sempre: senza consenso non fa nulla.
+    (function () {
+      var q = [], on = false, k = 'koccio-consent';
+      var get = function () { try { return localStorage.getItem(k); } catch (e) { return null; } };
+      window.kTrack = function (ev, data, id) { on ? window.fbq('track', ev, data || {}, id ? { eventID: id } : undefined) : q.push([ev, data, id]); };
+      window.kConsent = function (yes) {
+        try { localStorage.setItem(k, yes ? 'yes' : 'no'); } catch (e) {}
+        if (!yes) { q = []; return; }
+        !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+        window.fbq('init', pixel); window.fbq('track', 'PageView'); on = true;
+        q.splice(0).forEach(function (a) { window.kTrack(a[0], a[1], a[2]); });
+      };
+      window.kAsk = get() === null;
+      if (get() === 'yes') window.kConsent(true);
+    })();
+  </script>}
 </head>
 <body>
   <a class="skipl" href="#main">{lang === 'en' ? 'Skip to content' : 'Vai al contenuto'}</a>
@@ -98,5 +119,13 @@ const href = (k: RouteKey | 'exp') => k === 'exp' ? r('home') + (lang === 'en' ?
       document.querySelectorAll<HTMLElement>('.card').forEach((c) => c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px'); }));
     }
   </script>
+  {pixel && <div class="ckb" data-ckb hidden role="region" aria-label="Cookie">
+    <p>{ck.t} <a href={r('privacy')}>{ck.p}</a></p>
+    <div><button type="button" class="cta ol" data-ck="0">{ck.n}</button><button type="button" class="cta" data-ck="1">{ck.y}</button></div>
+  </div>}
+  {pixel && <script is:inline>
+    (function () { var b = document.querySelector('[data-ckb]'); if (!b || !window.kAsk) return; b.hidden = false;
+      b.querySelectorAll('[data-ck]').forEach(function (x) { x.onclick = function () { window.kConsent(x.getAttribute('data-ck') === '1'); b.hidden = true; }; }); })();
+  </script>}
 </body>
 </html>

@@ -65,5 +65,6 @@
   "tableBooking": {
     "provider": "Brisk",
     "url": "https://www.brisktable.com/book?r=koccio"
-  }
+  },
+  "metaPixel": ""
 }

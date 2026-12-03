@@ -166,10 +166,13 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
     upd();
   }).catch(() => { demo = true; });
   upd();
+  const track = (ev: string, data?: object) => (window as any).kTrack?.(ev, data);
+  track('ViewContent', { content_name: 'Wine tasting gift card', content_type: 'product', currency: 'EUR', value: Number(tierInputs.find((x) => x.checked)!.dataset.price) });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!form.checkValidity()) { form.reportValidity(); return; }
+    { const t = tierInputs.find((x) => x.checked)!; track('InitiateCheckout', { content_name: 'Wine tasting gift card', content_ids: [t.value], currency: 'EUR', value: Number(t.dataset.price) * Number(val('people')), num_items: 1 }); }
     if (demo) { status.textContent = L.proto; return; }
     btn.disabled = true; status.textContent = L.wait;
     const fd = new FormData(form);
