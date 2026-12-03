@@ -50,7 +50,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const row = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?').bind(seat.id).first<any>();
     await sendOnce(env as MailEnv, 'confirmation', row);
     await notifyStaffNew(env as any, row);
-    return json({ ok: true, booking: seat.id, gift: true, confirmUrl: `${lang === 'it' ? '/it' : ''}/booking-confirmed?b=${seat.id}` });
+    return json({ ok: true, booking: seat.id, gift: true, confirmUrl: `${lang === 'it' ? '/it' : ''}/booking-confirmed?b=${seat.id}&gift=1` });
   }
   const hold = await holdSeats(env.DB, exp, { ...contact, unitCents: tier?.price_cents }, Number(env.HOLD_MINUTES ?? 30));
   if (!hold) return json({ error: 'not_enough_seats' }, 409);

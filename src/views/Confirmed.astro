@@ -15,7 +15,14 @@ const en = lang === 'en';
         <a class="cta" href={site.mapsUrl} rel="noopener">{en ? 'Open in Maps' : 'Apri in Maps'} <span class="ar" aria-hidden="true">↗</span></a>
         <a class="cta ol" href={`mailto:${site.email}`}>{en ? 'Allergies? Write to us' : 'Allergie? Scrivici'}</a>
       </div>
-      <p class="body" style="margin-top:36px">{en ? 'It’s a stepped street, so come on foot and look for the open blue door. Cancel up to 48 hours before for a full refund.' : 'È una strada a gradini: vieni a piedi e cerca la porta blu aperta. Puoi cancellare fino a 48 ore prima con rimborso pieno.'}</p>
+      <p class="body" style="margin-top:36px">{en ? 'It’s a stepped street, so come on foot and look for the open blue door.' : 'È una strada a gradini: vieni a piedi e cerca la porta blu aperta.'} <span data-cancel>{en ? 'Cancel up to 48 hours before for a full refund.' : 'Puoi cancellare fino a 48 ore prima con rimborso pieno.'}</span><span data-cancel-gift hidden>{en ? 'Cancel up to 48 hours before and your gift code becomes valid again.' : 'Se cancelli fino a 48 ore prima, il tuo codice regalo torna valido.'}</span></p>
     </div>
   </section>
+  <script>
+    // Prenotazione con codice regalo: nessun rimborso in denaro, il codice torna valido
+    if (new URLSearchParams(location.search).get('gift') === '1') {
+      document.querySelector<HTMLElement>('[data-cancel]')!.hidden = true;
+      document.querySelector<HTMLElement>('[data-cancel-gift]')!.hidden = false;
+    }
+  </script>
 </Base>
