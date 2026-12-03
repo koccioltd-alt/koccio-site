@@ -109,6 +109,8 @@ const strings = { ...S, sentNow: S.sentNow('§'), sentLater: S.sentLater('§', '
       const g = await r.json();
       if (g.status === 'pending') { msg.textContent = tries > 20 ? S.slow : S.waiting; if (tries++ < 90) setTimeout(load, tries < 15 ? 2000 : 5000); return; }
       show(g);
+      // Acquisto per le campagne Meta: una sola volta per regalo, solo appena pagato.
+      if (fresh && g.status === 'active' && id) { try { if (!localStorage.getItem('kp-' + id)) { localStorage.setItem('kp-' + id, '1'); (window as any).kTrack?.('Purchase', { content_name: 'Wine tasting gift card', content_ids: [g.tier], content_type: 'product', currency: 'EUR', value: (g.paid_cents ?? g.value_cents ?? 0) / 100, num_items: 1 }, 'gift-' + id); } } catch {} }
     } catch {
       if (tries++ < 3 && id) { setTimeout(load, 2000); return; }
       if (!id) { demo = true; show({ status: 'active', code: 'KOC-7HGT-2MPQ', tier: 'italian', people: 2, recipient_name: 'Giulia', from_name: 'Marco', message: lang === 'it' ? 'Buon compleanno. Ci andiamo insieme?' : 'Happy birthday. Shall we go together?', delivery: 'print', expires_at: new Date(Date.now() + 180 * 86400000).toISOString() }); }

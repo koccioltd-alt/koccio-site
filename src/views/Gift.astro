@@ -180,6 +180,8 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
     upd();
   }).catch(() => { demo = true; });
   upd();
+  const track = (ev: string, data?: object) => (window as any).kTrack?.(ev, data);
+  track('ViewContent', { content_name: 'Wine tasting gift card', content_type: 'product', currency: 'EUR', value: Number(tierInputs.find((x) => x.checked)!.dataset.price) });
 
   // Codice sconto (anche da link: /gift?promo=XMAS10)
   const pOpen = $<HTMLButtonElement>('[data-promo-open]'), pBox = $('[data-promo-box]'), pIn = form.promo as HTMLInputElement, pBtn = $<HTMLButtonElement>('[data-promo-apply]'), pMsg = $('[data-promo-msg]'), pOk = $('[data-promo-ok]');
@@ -211,6 +213,7 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!form.checkValidity()) { form.reportValidity(); return; }
+    { const t = tierInputs.find((x) => x.checked)!; track('InitiateCheckout', { content_name: 'Wine tasting gift card', content_ids: [t.value], currency: 'EUR', value: Math.round(Number(t.dataset.price) * Number(val('people')) * (100 - (promo?.pct ?? 0))) / 100, num_items: 1 }); }
     if (demo) { status.textContent = L.proto; return; }
     btn.disabled = true; status.textContent = L.wait;
     const fd = new FormData(form);
