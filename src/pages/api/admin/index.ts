@@ -1,8 +1,8 @@
 import type { APIRoute } from 'astro';
 import { availability, expireHolds, getExperience, getTiers, holdSeats, listExperiences, maltaNow, DATE_RE, TIME_RE } from '../../../lib/booking';
 import { refund } from '../../../lib/stripe';
-import { json, envOf, adminEmail } from '../../../lib/http';
-import { runMailJobs, sendOnce, type MailEnv } from '../../../lib/mail';
+import { json, envOf, adminEmail, adminKeyHint } from '../../../lib/http';
+import { runMailJobs, sendOnce, sendTestEmail, type MailEnv } from '../../../lib/mail';
 import { addMonths, genCode, giftMonths, newToken, restoreGift, type Gift, type GiftEnv } from '../../../lib/gift';
 import { runGiftJobs, sendGiftMails } from '../../../lib/giftmail';
 export const prerender = false;
@@ -10,7 +10,7 @@ export const prerender = false;
 // GET /api/admin?date=YYYY-MM-DD → tutto quello che serve al backoffice per quel giorno
 export const GET: APIRoute = async ({ request, url, locals }) => {
   const env = envOf(locals);
-  if (!adminEmail(request, env)) return json({ error: 'unauthorized' }, 401);
+  if (!adminEmail(request, env)) return json({ error: 'unauthorized', hint: adminKeyHint(request, env) }, 401);
   await expireHolds(env.DB);
   const date = DATE_RE.test(url.searchParams.get('date') ?? '') ? url.searchParams.get('date')! : maltaNow().date;
   const experiences = await Promise.all((await listExperiences(env.DB)).map(async (e) => ({ ...e, tiers: await getTiers(env.DB, e.id, true) })));
@@ -31,7 +31,7 @@ export const GET: APIRoute = async ({ request, url, locals }) => {
 export const POST: APIRoute = async ({ request, locals }) => {
   const env = envOf(locals);
   const who = adminEmail(request, env);
-  if (!who) return json({ error: 'unauthorized' }, 401);
+  if (!who) return json({ error: 'unauthorized', hint: adminKeyHint(request, env) }, 401);
   const a: any = await request.json().catch(() => ({}));
   const db = env.DB;
   const ok = () => json({ ok: true });
@@ -90,6 +90,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
       const id = expId(a.exp); const price = Math.round(Number(a.price) * 100);
       if (!id || typeof a.tier !== 'string' || !Number.isFinite(price) || price < 0 || price > 100000) return bad();
       await db.prepare('UPDATE tiers SET price_cents = ?, active = ? WHERE experience_id = ? AND id = ?').bind(price, a.active === false ? 0 : 1, id, a.tier).run(); return ok();
+    }
+    case 'send_test_email': { // prova d'invio: va all'indirizzo indicato o al primo di ADMIN_EMAILS
+      const to = typeof a.to === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.to.trim()) ? a.to.trim() : (env.ADMIN_EMAILS ?? '').split(',')[0]?.trim();
+      if (!to) return bad('no_address');
+      return json({ ok: true, to, ...(await sendTestEmail(env as MailEnv, to)) });
     }
     case 'run_mail_jobs': return json({ ok: true, ...(await runMailJobs(env as MailEnv)), ...(await runGiftJobs(env as MailEnv)) }); // stesso lavoro del cron, a mano
     case 'set_arrived': {

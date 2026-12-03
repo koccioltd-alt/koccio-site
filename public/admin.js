@@ -30,11 +30,11 @@
 
   /* ---------- API reale ---------- */
   var key = null; try { key = sessionStorage.getItem('koccioAdminKey'); } catch (e) {}
-  function headers() { var h = { 'content-type': 'application/json' }; if (key) h['x-admin-key'] = key; return h; }
+  function headers() { var h = { 'content-type': 'application/json' }; if (key) h['x-admin-key'] = encodeURIComponent(key); return h; }
   var real = {
     get: function (date) {
       return fetch('/api/admin?date=' + date, { headers: headers(), credentials: 'same-origin' }).then(function (r) {
-        if (r.status === 401) return { unauthorized: true };
+        if (r.status === 401) return r.json().catch(function () { return {}; }).then(function (j) { return { unauthorized: true, hint: j.hint }; });
         var ct = r.headers.get('content-type') || '';
         if (!r.ok || ct.indexOf('json') < 0) throw new Error('no_api');
         return r.json();
@@ -106,7 +106,7 @@
   var api = real;
   function load() {
     return api.get(dateIn.value).then(function (s) {
-      if (s.unauthorized) return askKey();
+      if (s.unauthorized) return askKey(key ? s.hint : null);
       state = s; render();
     }).catch(function () {
       if (api === real) { api = makeDemo(); $('#demo').hidden = false; return load(); }
@@ -118,9 +118,10 @@
       toast(e.message === 'not_enough_seats' ? 'Non ci sono abbastanza posti' : 'Errore: ' + e.message);
     });
   }
-  function askKey() {
-    app.innerHTML = '<div class="panel f"><h2>Accesso</h2><p class="sub">Inserisci la chiave del backoffice.</p><label for="k">Chiave</label><input id="k" type="password" autocomplete="current-password"><p class="acts"><button class="cta" id="kgo">Entra</button></p></div>';
-    $('#kgo').onclick = function () { key = $('#k').value; try { sessionStorage.setItem('koccioAdminKey', key); } catch (e) {} load(); };
+  var HINTS = { wrong_key: 'Chiave non corretta: controlla maiuscole, spazi e che sia quella salvata su Cloudflare (ADMIN_KEY).', configured_key_too_short: 'La ADMIN_KEY salvata su Cloudflare è troppo corta: servono almeno 16 caratteri.', not_configured: 'Su Cloudflare non c’è ancora una ADMIN_KEY.' };
+  function askKey(hint) {
+    app.innerHTML = '<div class="panel f"><h2>Accesso</h2><p class="sub">Inserisci la chiave del backoffice.</p>' + (hint && HINTS[hint] ? '<p class="sub" style="color:var(--lilac)">' + HINTS[hint] + '</p>' : '') + '<label for="k">Chiave</label><input id="k" type="password" autocomplete="current-password"><p class="acts"><button class="cta" id="kgo">Entra</button></p></div>';
+    $('#kgo').onclick = function () { key = ($('#k').value || '').trim(); try { sessionStorage.setItem('koccioAdminKey', key); } catch (e) {} load(); };
   }
 
   /* ---------- render ---------- */
@@ -165,6 +166,7 @@
     h += '</section></div><div>';
 
     // orari
+    h += '<details class="panel"><summary><h2>Email</h2><p class="sub">Prova che il sito riesca a spedire (conferme, promemoria, avvisi allo staff).</p></summary><div class="f"><label for="tmto">Manda una prova a</label><input id="tmto" type="email" placeholder="lascia vuoto per koccioltd@gmail.com"><p class="acts"><button class="cta" data-a="testmail">Invia email di prova</button></p></div></details>';
     h += '<details class="panel" open><summary><h2>Orari di apertura</h2><p class="sub">Quelli mostrati sul sito e a Google.</p></summary><form id="hours">';
     [1, 2, 3, 4, 5, 6, 0].forEach(function (x) {
       var r = s.hours.filter(function (y) { return y.dow === x; })[0] || { dow: x, closed: 1 };
@@ -223,6 +225,7 @@
     app.querySelectorAll('[data-a]').forEach(function (b) {
       b.addEventListener('click', function (ev) {
         var a = b.dataset.a, ds = b.dataset;
+        if (a === 'testmail') { ev.preventDefault(); if (api !== real) return toast('Nella demo le email non partono'); var to = ($('#tmto').value || '').trim(); toast('Invio in corso…'); api.post({ action: 'send_test_email', to: to || undefined }).then(function (j) { toast(j.status === 'sent' ? 'Inviata a ' + j.to + ': controlla la posta' : j.status === 'not_configured' ? 'Email non configurate: manca la chiave Resend' : 'Invio non riuscito: ' + (j.error || '').slice(0, 120)); }).catch(function (e) { toast('Errore: ' + e.message); }); return; }
         if (a === 'gfilter') { render.gf = ds.v; render(); return; }
         if (a === 'gcsv') { ev.preventDefault(); if (api !== real) return toast('Nella demo l’export non è attivo'); fetch('/api/admin/gifts.csv', { headers: headers(), credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(); return r.blob(); }).then(function (bl) { var l = document.createElement('a'); l.href = URL.createObjectURL(bl); l.download = 'koccio-regali.csv'; document.body.appendChild(l); l.click(); l.remove(); }).catch(function () { toast('Export non riuscito'); }); return; }
         if (a === 'gactivate') { if (!confirm('Attivare questa card? Da oggi partono i mesi di validità.')) return; act({ action: 'gift_activate', id: ds.id }, 'Card attivata'); }

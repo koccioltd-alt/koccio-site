@@ -115,7 +115,7 @@ export async function deliver(env: MailEnv, refId: string, kind: string, to: str
   if (env.RESEND_API_KEY) {
     try {
       const r = await fetch('https://api.resend.com/emails', {
-        method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+        method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY.trim()}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ from: env.MAIL_FROM ?? 'Koccio <bookings@kocciovalletta.com>', to: [to], reply_to: env.MAIL_REPLY_TO ?? 'koccioltd@gmail.com', subject: m.subject, html: m.html, text: m.text }),
       });
       status = r.ok ? 'sent' : 'failed';
@@ -172,4 +172,19 @@ export async function notifyStaffNew(env: MailEnv & { ADMIN_EMAILS?: string; STA
   const staff = (env.STAFF_EMAIL ?? (env.ADMIN_EMAILS ?? '').split(',')[0] ?? '').trim();
   if (staff) return sendOnce(env, 'staff_new', b, { to: staff });
   return 'no_address';
+}
+
+/** Email di prova dal backoffice: non scrive in email_log, restituisce l'esito di Resend. */
+export async function sendTestEmail(env: MailEnv, to: string) {
+  if (!env.RESEND_API_KEY) return { status: 'not_configured' as const };
+  const from = env.MAIL_FROM ?? 'Koccio <bookings@kocciovalletta.com>';
+  const html = layout('Email di prova', p('Se leggi questa email, il sito di Koccio riesce a spedire: conferme, promemoria, recensioni e avvisi allo staff partiranno da qui.') + p(`Mittente: ${esc(from)}`));
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY.trim()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: [to], reply_to: env.MAIL_REPLY_TO ?? 'koccioltd@gmail.com', subject: 'Koccio · email di prova dal sito', html, text: 'Email di prova dal sito di Koccio: l\'invio funziona.' }),
+    });
+    if (r.ok) return { status: 'sent' as const };
+    return { status: 'failed' as const, error: (await r.text()).slice(0, 300) };
+  } catch (e: any) { return { status: 'failed' as const, error: String(e?.message ?? e).slice(0, 300) }; }
 }
