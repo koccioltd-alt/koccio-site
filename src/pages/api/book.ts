@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { availability, getExperience, getTiers, holdSeats, DATE_RE, TIME_RE } from '../../lib/booking';
 import { createCheckout } from '../../lib/stripe';
 import { json, envOf } from '../../lib/http';
-import { sendOnce, type MailEnv } from '../../lib/mail';
+import { notifyStaffNew, sendOnce, type MailEnv } from '../../lib/mail';
 export const prerender = false;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -44,6 +44,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     await env.DB.prepare("UPDATE bookings SET status = 'paid', expires_at = NULL WHERE id = ?").bind(hold.id).run();
     const row = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?').bind(hold.id).first<any>();
     await sendOnce(env as MailEnv, 'confirmation', row);
+    await notifyStaffNew(env as any, row);
   }
   return json({ ok: true, booking: hold.id, demo: true, confirmUrl: `${lang === 'it' ? '/it' : ''}/booking-confirmed?b=${hold.id}` });
 };

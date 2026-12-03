@@ -5,7 +5,7 @@ import { maltaNow, minutesUntil, type Env } from './booking';
 export interface MailEnv extends Env {
   RESEND_API_KEY?: string; MAIL_FROM?: string; MAIL_REPLY_TO?: string; GOOGLE_REVIEW_URL?: string; TRIPADVISOR_URL?: string; REFUND_HOURS?: string;
 }
-type Kind = 'confirmation' | 'reminder' | 'review' | 'cancelled' | 'staff_cancelled';
+type Kind = 'confirmation' | 'reminder' | 'review' | 'cancelled' | 'staff_cancelled' | 'staff_new';
 type B = { id: string; experience_id: string; date: string; time: string; people: number; name: string; email: string; lang: string; amount_cents: number; tier?: string | null; manage_token?: string | null; refunded_cents?: number; source?: string };
 
 const TIERS: Record<string, { en: string; it: string }> = { maltese: { en: 'Local Maltese', it: 'Locale maltese' }, italian: { en: 'Italian', it: 'Italiano' }, premium: { en: 'Premium', it: 'Premium' } };
@@ -85,6 +85,9 @@ export function render(env: MailEnv, kind: Kind, b: B, extra: { refundable?: boo
       p(it ? `Abbiamo cancellato la tua degustazione di ${esc(when)}.` : `We have cancelled your wine tasting on ${esc(when)}.`) +
       p(refunded ? (it ? `Ti rimborsiamo ${eur(refunded)} sulla carta usata: di solito arriva in 5–10 giorni lavorativi.` : `We are refunding ${eur(refunded)} to your card; it usually arrives within 5–10 business days.`) : (it ? 'Non è previsto rimborso perché la cancellazione è arrivata a meno di ' + rh + ' ore dall\'inizio.' : `No refund applies because the cancellation came less than ${rh} hours before the start.`)) +
       p(it ? 'Speriamo di vederti un\'altra volta.' : 'We hope to see you another time.'));
+  } else if (kind === 'staff_new') {
+    subject = `Nuova prenotazione: ${b.name}, ${b.date} ${b.time}, ${b.people} pers.${tierName ? ' · ' + tierName : ''}`;
+    html = layout('Nuova prenotazione dal sito', p(`${esc(b.name)} ha prenotato e pagato la degustazione.`) + box([['Quando', esc(when)], ['Percorso', tierName || '—'], ['Persone', String(b.people)], ['Totale', eur(b.amount_cents)], ['Email', esc(b.email || '—')], ['Telefono', esc((b as any).phone || '—')], ['Note', esc((b as any).note || '—')]]) + p(`Tutte le prenotazioni: <a href="${site(env)}/admin">${site(env)}/admin</a>`));
   } else {
     subject = `Cancellazione online: ${b.name}, ${b.date} ${b.time}, ${b.people} pers.`;
     html = layout('Cancellazione dal sito', p(`${esc(b.name)} (${esc(b.email)}) ha cancellato da solo/a la degustazione.`) + box([['Quando', esc(when)], ['Percorso', tierName || '—'], ['Persone', String(b.people)], ['Rimborso', (b.refunded_cents ?? 0) ? eur(b.refunded_cents!) : 'nessuno']]) + p('Il posto è già tornato disponibile sul sito.'));
@@ -100,7 +103,7 @@ export async function sendOnce(env: MailEnv, kind: Kind, b: B, extra: { refundab
   const now = new Date().toISOString();
   const claim = await env.DB.prepare("INSERT OR IGNORE INTO email_log (booking_id, kind, to_addr, status, created_at) VALUES (?, ?, ?, 'sending', ?)").bind(b.id, kind, to, now).run();
   if (claim.meta.changes !== 1) return 'already';
-  if (kind !== 'review' && kind !== 'staff_cancelled') await ensureToken(env.DB, b);
+  if (kind !== 'review' && kind !== 'staff_cancelled' && kind !== 'staff_new') await ensureToken(env.DB, b);
   const m = render(env, kind, b, extra);
   let status = 'skipped', error: string | null = null;
   if (env.RESEND_API_KEY) {
@@ -148,4 +151,11 @@ export async function runMailJobs(env: MailEnv, now = new Date()) {
 export function cancelTerms(env: MailEnv, b: B & { stripe_payment_intent?: string | null }, now = new Date()) {
   const mins = minutesUntil(b.date, b.time, now);
   return { started: mins <= 0, refundable: mins >= refundHours(env) * 60 && !!b.stripe_payment_intent && b.amount_cents > 0, refundHours: refundHours(env) };
+}
+
+/** Avvisa lo staff (primo indirizzo di ADMIN_EMAILS, o STAFF_EMAIL) di una nuova prenotazione pagata. */
+export async function notifyStaffNew(env: MailEnv & { ADMIN_EMAILS?: string; STAFF_EMAIL?: string }, b: B) {
+  const staff = (env.STAFF_EMAIL ?? (env.ADMIN_EMAILS ?? '').split(',')[0] ?? '').trim();
+  if (staff) return sendOnce(env, 'staff_new', b, { to: staff });
+  return 'no_address';
 }
