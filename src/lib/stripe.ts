@@ -24,7 +24,7 @@ export async function createCheckout(env: Env, exp: Experience, booking: { id: s
     method: 'POST', headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: f,
   });
   const j: any = await r.json();
-  if (!r.ok) throw new Error(j?.error?.message ?? 'stripe_error');
+  if (!r.ok) { console.error('stripe checkout', r.status, j?.error?.type, j?.error?.code, j?.error?.message); throw new Error(`stripe_${r.status}_${j?.error?.type ?? ''}_${j?.error?.code ?? ''}`); }
   return { id: j.id as string, url: j.url as string };
 }
 

@@ -34,9 +34,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       const s = await createCheckout(env, exp, { id: hold.id, date: b.date, time: b.time, people, email: b.email, lang, unitCents: tier?.price_cents ?? exp.price_cents, tierName: tier ? (lang === 'it' ? tier.name_it : tier.name_en) : undefined }, hold.expires);
       await env.DB.prepare('UPDATE bookings SET stripe_session = ? WHERE id = ?').bind(s.id, hold.id).run();
       return json({ ok: true, booking: hold.id, checkoutUrl: s.url });
-    } catch (e) {
+    } catch (e: any) {
       await env.DB.prepare("UPDATE bookings SET status = 'expired' WHERE id = ?").bind(hold.id).run();
-      return json({ error: 'payment_unavailable' }, 502);
+      return json({ error: 'payment_unavailable', detail: String(e?.message ?? '').startsWith('stripe_') ? e.message : 'stripe_unreachable' }, 502);
     }
   }
   // Demo senza Stripe: conferma subito (solo con DEV_AUTOCONFIRM=1), altrimenti resta in attesa
