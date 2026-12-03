@@ -107,3 +107,19 @@ export function giftView(g: Gift) {
     delivery: g.delivery, send_at: g.send_at, sent_at: g.sent_at, recipient_email: g.recipient_email, expires_at: g.expires_at, value_cents: g.value_cents,
   };
 }
+
+/**
+ * Codici sconto sull'acquisto dei regali (non sul riscatto). Valgono fino alla fine del giorno indicato, ora di Malta.
+ * Il valore del regalo non cambia: cambia solo quanto si paga (value_cents = pagato, per ricevuta, IVA e rimborsi).
+ */
+export const GIFT_PROMOS: { code: string; pct: number; until: string }[] = [
+  { code: 'XMAS10', pct: 10, until: '2026-12-10' },   // lancio regalo di Natale: prima settimana (3–10/12/2026)
+];
+export function findPromo(raw: unknown, now = new Date()) {
+  if (typeof raw !== 'string') return null;
+  const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const p = GIFT_PROMOS.find((x) => x.code === code);
+  if (!p) return null;
+  return now < maltaToUtc(p.until, '23:59') ? { code: p.code, pct: p.pct } : { code: p.code, pct: 0, expired: true as const };
+}
+export const discounted = (cents: number, pct: number) => Math.round((cents * (100 - pct)) / 100);

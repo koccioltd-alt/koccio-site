@@ -1,5 +1,5 @@
 // Email dei regali: al destinatario (subito o programmata), a chi compra (ricevuta + card), allo staff.
-import { box, deliver, esc, eur, htmlToText, layout, p, site, TIERS, type MailEnv } from './mail';
+import { box, deliver, esc, eur, htmlToText, layout, MAIL_LANG, p, site, TIERS, type MailEnv } from './mail';
 import type { Gift } from './gift';
 
 export const VAT_RATE = 0.18; // IVA 18% inclusa nel prezzo del buono (Giovanni, 3/12/2026)
@@ -24,7 +24,8 @@ ${g.expires_at ? `<p style="margin:10px 0 0;font-size:13px;color:#8F8BB8">${it ?
 </td></tr></table>`;
 }
 
-export function renderGift(env: MailEnv, kind: 'gift_recipient' | 'gift_buyer' | 'staff_gift', g: Gift) {
+export function renderGift(env: MailEnv, kind: 'gift_recipient' | 'gift_buyer' | 'staff_gift', g0: Gift) {
+  const g: Gift = MAIL_LANG === 'en' ? { ...g0, lang: 'en' } : g0; // email in inglese, link alle pagine inglesi
   const it = g.lang === 'it';
   const from = g.from_name || g.buyer_name || 'Koccio';
   let subject = '', html = '';
@@ -52,8 +53,8 @@ export function renderGift(env: MailEnv, kind: 'gift_recipient' | 'gift_buyer' |
       p(it ? 'Puoi chiedere il rimborso entro 14 giorni dall\'acquisto, se il codice non è stato usato: rispondi a questa email.' : 'You can ask for a refund within 14 days of purchase if the code has not been used: just reply to this email.'),
       { href: cardUrl(env, g), label: it ? 'Apri la card' : 'Open the card' });
   } else {
-    subject = `Regalo venduto: ${tierLabel(g, 'it')} per ${g.people}, ${eur(g.value_cents)}`;
-    html = layout('Nuovo regalo dal sito', p(`${esc(g.buyer_name ?? '')} ha comprato un regalo.`) + box([['Regalo', `${esc(tierLabel(g, 'it'))} · ${g.people} pers.`], ['Codice', g.code ?? '—'], ['Pagato', eur(g.value_cents)], ['Per', esc(g.recipient_name ?? '—')], ['Consegna', g.delivery === 'email' ? `email a ${esc(g.recipient_email ?? '')}` : 'stampa'], ['Chi compra', `${esc(g.buyer_email ?? '')} ${esc(g.buyer_phone ?? '')}`]]) + p(`Tutti i regali: <a href="${site(env)}/admin">${site(env)}/admin</a>`));
+    subject = `Gift sold: ${tierLabel(g, 'en')} for ${g.people}, ${eur(g.value_cents)}`;
+    html = layout('New gift from the website', p(`${esc(g.buyer_name ?? '')} bought a gift.`) + box([['Gift', `${esc(tierLabel(g, 'en'))} · ${g.people} ${g.people === 1 ? 'guest' : 'guests'}`], ['Code', g.code ?? '—'], ['Paid', eur(g.value_cents)], ['For', esc(g.recipient_name ?? '—')], ['Delivery', g.delivery === 'email' ? `email to ${esc(g.recipient_email ?? '')}` : 'print'], ['Buyer', `${esc(g.buyer_email ?? '')} ${esc(g.buyer_phone ?? '')}`]]) + p(`All gifts: <a href="${site(env)}/admin">${site(env)}/admin</a>`));
   }
   return { subject, html, text: htmlToText(html) };
 }

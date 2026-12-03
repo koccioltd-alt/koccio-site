@@ -16,7 +16,8 @@ const L = en ? {
   pay: 'Continue to payment', total: 'Total', vat: '18% VAT included', wait: 'Opening secure payment…', proto: 'Preview: on the real site secure payment opens here.',
   pvFor: 'For', pvFrom: 'From', pvName: 'their name', pvMsg: 'Your message appears here.', pvCode: 'Gift code', pvCodeV: 'created after payment', pvKind: 'A wine tasting',
   g1: 'for one guest', g2: 'for two guests',
-  errors: { bad_contact: 'Please check your name and email.', bad_names: 'Add the recipient’s name and your signature.', bad_recipient_email: 'Please check the recipient’s email.', bad_send_date: 'Choose a day within the next 6 months.', terms_required: 'Please accept the gift terms.', pick_tier: 'Choose a path.', payment_unavailable: 'Payment is not available right now. Please try again in a few minutes.', generic: 'Something went wrong. Please try again.' },
+  promoLink: 'Have a promo code?', promoLabel: 'Promo code', promoApply: 'Apply', promoOk: 'Code § applied: ¤% off.', promoRemove: 'Remove', promoErr: { promo_not_found: 'We can’t find this code.', promo_expired: 'This code has expired.' },
+  errors: { promo_not_found: 'We can’t find this promo code. Remove it or check it.', promo_expired: 'This promo code has expired. Remove it to continue.', bad_contact: 'Please check your name and email.', bad_names: 'Add the recipient’s name and your signature.', bad_recipient_email: 'Please check the recipient’s email.', bad_send_date: 'Choose a day within the next 6 months.', terms_required: 'Please accept the gift terms.', pick_tier: 'Choose a path.', payment_unavailable: 'Payment is not available right now. Please try again in a few minutes.', generic: 'Something went wrong. Please try again.' },
 } : {
   s1: 'Che cosa regali', s2: 'A chi lo regali', s3: 'Come consegnarlo', s4: 'I tuoi dati',
   people: 'Persone', one: 'Una persona', two: 'Due persone', recipient: 'Nome di chi lo riceve', message: 'Messaggio personale (facoltativo)', from: 'Da parte di', fromHint: 'Come firmi il regalo',
@@ -26,7 +27,8 @@ const L = en ? {
   pay: 'Continua al pagamento', total: 'Totale', vat: 'IVA 18% inclusa', wait: 'Apriamo il pagamento sicuro…', proto: 'Anteprima: sul sito vero qui si apre il pagamento sicuro.',
   pvFor: 'Per', pvFrom: 'Da parte di', pvName: 'il suo nome', pvMsg: 'Qui compare il tuo messaggio.', pvCode: 'Codice regalo', pvCodeV: 'nasce dopo il pagamento', pvKind: 'Una degustazione di vini',
   g1: 'per una persona', g2: 'per due persone',
-  errors: { bad_contact: 'Controlla nome ed email.', bad_names: 'Scrivi il nome di chi lo riceve e la tua firma.', bad_recipient_email: 'Controlla l’email di chi lo riceve.', bad_send_date: 'Scegli un giorno entro i prossimi 6 mesi.', terms_required: 'Accetta le condizioni del regalo.', pick_tier: 'Scegli un percorso.', payment_unavailable: 'Il pagamento non è disponibile in questo momento. Riprova tra qualche minuto.', generic: 'Qualcosa non ha funzionato. Riprova.' },
+  promoLink: 'Hai un codice sconto?', promoLabel: 'Codice sconto', promoApply: 'Applica', promoOk: 'Codice § applicato: ¤% di sconto.', promoRemove: 'Togli', promoErr: { promo_not_found: 'Non troviamo questo codice.', promo_expired: 'Questo codice è scaduto.' },
+  errors: { promo_not_found: 'Non troviamo questo codice sconto. Toglilo o controllalo.', promo_expired: 'Questo codice sconto è scaduto. Toglilo per continuare.', bad_contact: 'Controlla nome ed email.', bad_names: 'Scrivi il nome di chi lo riceve e la tua firma.', bad_recipient_email: 'Controlla l’email di chi lo riceve.', bad_send_date: 'Scegli un giorno entro i prossimi 6 mesi.', terms_required: 'Accetta le condizioni del regalo.', pick_tier: 'Scegli un percorso.', payment_unavailable: 'Il pagamento non è disponibile in questo momento. Riprova tra qualche minuto.', generic: 'Qualcosa non ha funzionato. Riprova.' },
 };
 const title = en ? 'Give a Wine Tasting in Valletta | Koccio gift' : 'Regala una degustazione a La Valletta | Koccio';
 const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one or two guests, and send it by email or print it. They pick the date.' : 'Regala una degustazione da Koccio, La Valletta: scegli il percorso, una o due persone, e mandala via email o stampala. La data la sceglie chi la riceve.';
@@ -102,6 +104,15 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
           <input id="g-phone" name="buyerPhone" type="tel" autocomplete="tel" maxlength="30" />
           <label class="check"><input type="checkbox" name="terms" required /> <span><a href={routes.giftTerms[lang]}>{L.terms}</a></span></label>
         </div>
+        <div data-promo-wrap style="margin-top:18px">
+          <button type="button" class="giftlink" data-promo-open>{L.promoLink}</button>
+          <div data-promo-box hidden>
+            <label for="g-promo">{L.promoLabel}</label>
+            <div class="giftbox"><input id="g-promo" name="promo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" /><button type="button" data-promo-apply>{L.promoApply}</button></div>
+            <p class="status" data-promo-msg aria-live="polite" style="min-height:0"></p>
+          </div>
+          <div class="giftok" data-promo-ok hidden></div>
+        </div>
         <div class="row" style="margin-top:20px">
           <div><label>{L.total}</label><p class="tot" data-total>€{tiers[1].price * 2}</p></div>
           <p class="cnt" style="text-align:right;margin-bottom:14px">{L.vat}</p>
@@ -138,6 +149,7 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
   const rec = form.recipientName as HTMLInputElement, msg = form.message as HTMLTextAreaElement, from = form.fromName as HTMLInputElement, buyer = form.buyerName as HTMLInputElement;
   const sendDate = form.sendDate as HTMLInputElement, recEmail = form.recipientEmail as HTMLInputElement;
   let fromTouched = false, demo = false;
+  let promo: { code: string; pct: number } | null = null;
 
   // giorni ammessi per l'invio programmato: da domani a 6 mesi
   const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -145,7 +157,9 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
 
   function upd() {
     const t = tierInputs.find((x) => x.checked)!; const people = Number(val('people'));
-    total.textContent = `€${Number(t.dataset.price) * people}`;
+    const full = Number(t.dataset.price) * people;
+    if (promo) { const pay = Math.round(full * (100 - promo.pct)) / 100; total.innerHTML = `€${Number.isInteger(pay) ? pay : pay.toFixed(2)} <s style="opacity:.5;font-size:.6em">€${full}</s>`; }
+    else total.textContent = `€${full}`;
     $('[data-pv-rec]').textContent = rec.value.trim() || L.pvName;
     $('[data-pv-msg]').textContent = msg.value.trim() || L.pvMsg;
     $('[data-pv-from]').textContent = from.value.trim() ? `${L.pvFrom} ${from.value.trim()}` : '';
@@ -169,6 +183,33 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
   const track = (ev: string, data?: object) => (window as any).kTrack?.(ev, data);
   track('ViewContent', { content_name: 'Wine tasting gift card', content_type: 'product', currency: 'EUR', value: Number(tierInputs.find((x) => x.checked)!.dataset.price) });
 
+  // Codice sconto (anche da link: /gift?promo=XMAS10)
+  const pOpen = $<HTMLButtonElement>('[data-promo-open]'), pBox = $('[data-promo-box]'), pIn = form.promo as HTMLInputElement, pBtn = $<HTMLButtonElement>('[data-promo-apply]'), pMsg = $('[data-promo-msg]'), pOk = $('[data-promo-ok]');
+  const setPromo = (p: typeof promo) => {
+    promo = p; pOpen.hidden = !!p || !pBox.hidden; pOk.hidden = !p; if (p) pBox.hidden = true;
+    if (p) {
+      pOk.textContent = L.promoOk.replace('§', p.code).replace('¤', String(p.pct)) + ' ';
+      const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = L.promoRemove; rm.onclick = () => { pIn.value = ''; pBox.hidden = true; setPromo(null); };
+      pOk.append(rm);
+    } else pOpen.hidden = false;
+    upd();
+  };
+  const applyPromo = async () => {
+    if (!pIn.value.trim()) return;
+    pBtn.disabled = true; pMsg.textContent = '…';
+    try {
+      const r = await fetch('/api/gift?promo=' + encodeURIComponent(pIn.value.trim()));
+      const j = await r.json();
+      if (j.promo) { pMsg.textContent = ''; setPromo(j.promo); } else pMsg.textContent = L.promoErr[j.error] ?? L.errors.generic;
+    } catch { pMsg.textContent = L.errors.generic; }
+    pBtn.disabled = false;
+  };
+  pOpen.onclick = () => { pBox.hidden = false; pOpen.hidden = true; pIn.focus(); };
+  pBtn.onclick = applyPromo;
+  pIn.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); applyPromo(); } });
+  const preP = new URLSearchParams(location.search).get('promo');
+  if (preP) { pBox.hidden = false; pOpen.hidden = true; pIn.value = preP; applyPromo(); }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!form.checkValidity()) { form.reportValidity(); return; }
@@ -180,7 +221,7 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
       const r = await fetch('/api/gift', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
         lang, tier: val('tier'), people: Number(val('people')), recipientName: fd.get('recipientName'), message: fd.get('message'), fromName: fd.get('fromName'),
         delivery: val('delivery'), recipientEmail: fd.get('recipientEmail'), sendDate: val('when') === 'later' ? fd.get('sendDate') : undefined,
-        buyerName: fd.get('buyerName'), buyerEmail: fd.get('buyerEmail'), buyerPhone: fd.get('buyerPhone') || undefined, terms: fd.get('terms') === 'on' }) });
+        buyerName: fd.get('buyerName'), buyerEmail: fd.get('buyerEmail'), buyerPhone: fd.get('buyerPhone') || undefined, promo: promo?.code ?? (pIn.value.trim() || undefined), terms: fd.get('terms') === 'on' }) });
       const j = await r.json();
       if (j.checkoutUrl) { location.href = j.checkoutUrl; return; }
       if (j.confirmUrl) { location.href = j.confirmUrl; return; }
