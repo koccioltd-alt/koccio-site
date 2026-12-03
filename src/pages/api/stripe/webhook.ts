@@ -8,7 +8,11 @@ export const prerender = false;
 export const POST: APIRoute = async ({ request, locals }) => {
   const env = envOf(locals);
   const payload = await request.text();
-  if (!env.STRIPE_WEBHOOK_SECRET || !(await verifyStripe(payload, request.headers.get('stripe-signature'), env.STRIPE_WEBHOOK_SECRET))) return json({ error: 'bad_signature' }, 400);
+  const whsec = (env.STRIPE_WEBHOOK_SECRET ?? '').trim();
+  if (!whsec || !(await verifyStripe(payload, request.headers.get('stripe-signature'), whsec))) {
+    // Indizio senza rivelare il segreto: dice solo se il valore salvato ha la forma giusta
+    return json({ error: 'bad_signature', secret_shape: !whsec ? 'missing' : whsec.startsWith('whsec_') ? 'whsec' : whsec.startsWith('sk_') ? 'looks_like_secret_key' : whsec.startsWith('pk_') ? 'looks_like_publishable_key' : 'other' }, 400);
+  }
   const ev = JSON.parse(payload);
   const s = ev.data?.object ?? {};
   const id = s.metadata?.booking_id ?? s.client_reference_id;

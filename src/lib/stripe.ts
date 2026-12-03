@@ -21,7 +21,7 @@ export async function createCheckout(env: Env, exp: Experience, booking: { id: s
     cancel_url: `${site}${it ? '/it/degustazione-vini' : '/wine-tasting'}`,
   });
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-    method: 'POST', headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: f,
+    method: 'POST', headers: { Authorization: `Bearer ${(env.STRIPE_SECRET_KEY ?? "").trim()}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: f,
   });
   const j: any = await r.json();
   if (!r.ok) { console.error('stripe checkout', r.status, j?.error?.type, j?.error?.code, j?.error?.message); throw new Error(`stripe_${r.status}_${j?.error?.type ?? ''}_${j?.error?.code ?? ''}`); }
@@ -41,6 +41,6 @@ export async function verifyStripe(payload: string, header: string | null, secre
 }
 
 export async function refund(env: Env, paymentIntent: string) {
-  const r = await fetch('https://api.stripe.com/v1/refunds', { method: 'POST', headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ payment_intent: paymentIntent }) });
+  const r = await fetch('https://api.stripe.com/v1/refunds', { method: 'POST', headers: { Authorization: `Bearer ${(env.STRIPE_SECRET_KEY ?? "").trim()}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ payment_intent: paymentIntent }) });
   if (!r.ok) throw new Error('refund_failed');
 }
