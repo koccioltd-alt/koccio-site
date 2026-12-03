@@ -36,3 +36,13 @@ Email di conferma e promemoria (Gmail API), cancellazione self-service con rimbo
 ## Menu e video
 - Menu in `src/data/menu.json`, preso dall'highlight "Menú" di Instagram (29/11). Dolci: nessuna lista nell'highlight.
 - Video da Wine Notes v2 in `public/assets/media` (hero home desktop/mobile, versata nella pagina degustazione).
+
+## Regali (aggiunti 3/12/2026)
+- `/gift` e `/it/regala`: si compra un codice che vale una degustazione precisa (percorso + 1 o 2 persone), a data aperta. Non è una gift card a importo.
+- Il regalo viene salvato come `pending` in `gift_codes` (migrazione `0004_gifts.sql`) e diventa `active`, con il suo codice `KOC-XXXX-XXXX`, solo dal webhook Stripe `checkout.session.completed`. Scadenza: `GIFT_MONTHS` (6) mesi dal pagamento.
+- Card: `/gift-card?g=<id>&t=<token>` (IT `/it/regalo-card`). Da lì si scarica il PDF A4 da piegare a metà, generato nel browser (`src/lib/giftpdf.ts`, font in `public/assets/fonts/pdf`).
+- Riscatto: nel form di `/wine-tasting`, "Hai un codice regalo?" oppure link `?gift=KOC-…`. Il codice blocca il percorso, limita le persone, porta il totale a 0 e conferma senza Stripe. Uso singolo garantito da una scrittura atomica. Massimo 20 controlli l'ora per IP.
+- Annullando una prenotazione fatta con regalo più di 48 ore prima, il codice torna valido.
+- Email (Resend): al destinatario subito o alle 08:00 di Malta del giorno scelto, ricevuta con IVA 18% a chi compra, avviso allo staff. Senza `RESEND_API_KEY` restano in coda e partono dal cron appena la chiave c'è.
+- Backoffice, pannello "Regali": elenco, card fisiche (nascono "da attivare", i mesi partono dall'attivazione), proroga, annulla/rimborsa, rimanda email, export CSV con IVA.
+- Test locale: come sopra, poi `/gift`. Con `DEV_AUTOCONFIRM=1` e senza chiave Stripe il regalo si attiva subito.

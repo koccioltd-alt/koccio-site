@@ -3,6 +3,8 @@ import { availability, expireHolds, getExperience, getTiers, holdSeats, listExpe
 import { refund } from '../../../lib/stripe';
 import { json, envOf, adminEmail } from '../../../lib/http';
 import { runMailJobs, sendOnce, type MailEnv } from '../../../lib/mail';
+import { addMonths, genCode, giftMonths, newToken, restoreGift, type Gift, type GiftEnv } from '../../../lib/gift';
+import { runGiftJobs, sendGiftMails } from '../../../lib/giftmail';
 export const prerender = false;
 
 // GET /api/admin?date=YYYY-MM-DD → tutto quello che serve al backoffice per quel giorno
@@ -14,10 +16,15 @@ export const GET: APIRoute = async ({ request, url, locals }) => {
   const experiences = await Promise.all((await listExperiences(env.DB)).map(async (e) => ({ ...e, tiers: await getTiers(env.DB, e.id, true) })));
   const days = [];
   for (const e of experiences) days.push({ exp: e.id, ...(await availability(env.DB, e, date)), overrides: (await env.DB.prepare('SELECT time, closed, blocked, note FROM slot_overrides WHERE experience_id = ? AND date = ?').bind(e.id, date).all()).results });
-  const bookings = (await env.DB.prepare("SELECT id, experience_id, date, time, people, name, email, phone, lang, status, source, amount_cents, arrived, note, created_at, tier, (SELECT group_concat(kind || ':' || status) FROM email_log l WHERE l.booking_id = bookings.id) AS mails FROM bookings WHERE date = ? AND status IN ('hold','paid') ORDER BY time, created_at").bind(date).all()).results;
+  const bookings = (await env.DB.prepare("SELECT id, experience_id, date, time, people, name, email, phone, lang, status, source, amount_cents, arrived, note, created_at, tier, gift_id, (SELECT gc.code FROM gift_codes gc WHERE gc.id = bookings.gift_id) AS gift_code, (SELECT group_concat(kind || ':' || status) FROM email_log l WHERE l.booking_id = bookings.id) AS mails FROM bookings WHERE date = ? AND status IN ('hold','paid') ORDER BY time, created_at").bind(date).all()).results;
   const hours = (await env.DB.prepare('SELECT * FROM hours ORDER BY dow').all()).results;
   const closures = (await env.DB.prepare('SELECT * FROM closures WHERE date >= ? ORDER BY date').bind(maltaNow().date).all()).results;
-  return json({ date, today: maltaNow().date, experiences, days, bookings, hours, closures });
+  // Regali: tutto tranne i non pagati. Lo stato 'expired' è calcolato (attivo ma oltre la scadenza).
+  const gifts = (await env.DB.prepare(`SELECT g.id, g.token, g.code, g.tier, g.people, g.value_cents, g.source, g.status, g.lang, g.buyer_name, g.buyer_email, g.recipient_name, g.recipient_email, g.delivery, g.send_at, g.sent_at, g.redeemed_at, g.expires_at, g.paid_at, g.created_at, g.note,
+      (SELECT b.date || ' ' || b.time FROM bookings b WHERE b.id = g.redeemed_booking_id) AS used_for,
+      (SELECT group_concat(kind || ':' || status) FROM email_log l WHERE l.booking_id = g.id) AS mails
+    FROM gift_codes g WHERE g.status <> 'pending' ORDER BY g.created_at DESC LIMIT 300`).all()).results;
+  return json({ date, today: maltaNow().date, experiences, days, bookings, hours, closures, gifts, giftMonths: giftMonths(env as GiftEnv), now: new Date().toISOString() });
 };
 
 // POST /api/admin { action, ... }
@@ -84,14 +91,67 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (!id || typeof a.tier !== 'string' || !Number.isFinite(price) || price < 0 || price > 100000) return bad();
       await db.prepare('UPDATE tiers SET price_cents = ?, active = ? WHERE experience_id = ? AND id = ?').bind(price, a.active === false ? 0 : 1, id, a.tier).run(); return ok();
     }
-    case 'run_mail_jobs': return json({ ok: true, ...(await runMailJobs(env as MailEnv)) }); // stesso lavoro del cron, a mano
+    case 'run_mail_jobs': return json({ ok: true, ...(await runMailJobs(env as MailEnv)), ...(await runGiftJobs(env as MailEnv)) }); // stesso lavoro del cron, a mano
     case 'set_arrived': {
       await db.prepare('UPDATE bookings SET arrived = ? WHERE id = ?').bind(a.arrived ? 1 : a.noShow ? -1 : 0, String(a.id)).run(); return ok();
     }
     case 'cancel_booking': { // annulla e, se pagata online e richiesto, rimborsa
       const b = await db.prepare('SELECT * FROM bookings WHERE id = ?').bind(String(a.id)).first<any>(); if (!b) return bad('not_found');
+      if (a.refund && b.gift_id) await restoreGift(db, b.gift_id, b.id); // prenotazione con regalo: "rimborso" = il codice torna valido
       if (a.refund && b.stripe_payment_intent && env.STRIPE_SECRET_KEY) { try { await refund(env, b.stripe_payment_intent); } catch { return json({ error: 'refund_failed' }, 502); } }
       await db.prepare("UPDATE bookings SET status = 'cancelled', note = COALESCE(note,'') || ? WHERE id = ?").bind(` [annullata da ${who}]`, b.id).run(); return ok();
+    }
+    case 'gift_batch': { // card fisiche: N codici senza acquisto online, da attivare alla consegna
+      const n = Number(a.count), people = Number(a.people);
+      const tier = (await getTiers(db, 'wine-tasting', true)).find((t) => t.id === a.tier);
+      if (!tier || !Number.isInteger(n) || n < 1 || n > 50 || (people !== 1 && people !== 2)) return bad();
+      const now = new Date().toISOString(); const made: string[] = [];
+      for (let i = 0; i < n; i++) {
+        for (let k = 0; k < 4; k++) { // collisione sul codice: si riprova
+          const code = genCode();
+          try {
+            await db.prepare("INSERT INTO gift_codes (id, token, code, tier, people, value_cents, source, status, lang, created_at, note) VALUES (?, ?, ?, ?, ?, 0, 'batch', 'inactive', ?, ?, ?)")
+              .bind(crypto.randomUUID(), newToken(), code, tier.id, people, a.lang === 'it' ? 'it' : 'en', now, String(a.note ?? '').slice(0, 120) || null).run();
+            made.push(code); break;
+          } catch (e) { if (k === 3) throw e; }
+        }
+      }
+      return json({ ok: true, codes: made });
+    }
+    case 'gift_activate': { // la card fisica è stata consegnata: da qui partono i mesi di validità
+      const now = new Date();
+      const r = await db.prepare("UPDATE gift_codes SET status = 'active', paid_at = ?, expires_at = ?, note = COALESCE(?, note) WHERE id = ? AND status = 'inactive'")
+        .bind(now.toISOString(), addMonths(now, giftMonths(env as GiftEnv)).toISOString(), a.note ? String(a.note).slice(0, 120) : null, String(a.id)).run();
+      return r.meta.changes === 1 ? ok() : bad('not_inactive');
+    }
+    case 'gift_extend': { // proroga la scadenza di N mesi (anche di un regalo già scaduto)
+      const months = Number(a.months); if (!Number.isInteger(months) || months < 1 || months > 24) return bad();
+      const g = await db.prepare('SELECT * FROM gift_codes WHERE id = ?').bind(String(a.id)).first<Gift>();
+      if (!g || g.status !== 'active' || !g.expires_at) return bad('not_active');
+      const base = new Date(Math.max(Date.parse(g.expires_at), Date.now()));
+      await db.prepare('UPDATE gift_codes SET expires_at = ? WHERE id = ?').bind(addMonths(base, months).toISOString(), g.id).run(); return ok();
+    }
+    case 'gift_void': { // annulla un regalo non usato e, se richiesto, rimborsa chi l'ha comprato
+      const g = await db.prepare('SELECT * FROM gift_codes WHERE id = ?').bind(String(a.id)).first<Gift>();
+      if (!g) return bad('not_found');
+      if (g.status === 'redeemed') return bad('already_used');
+      // Prima si annulla (così nessuno lo usa nel frattempo), poi si rimborsa
+      const upd = await db.prepare("UPDATE gift_codes SET status = 'void', note = COALESCE(note,'') || ? WHERE id = ? AND status IN ('active','inactive')").bind(` [annullato da ${who}${a.refund ? ', rimborsato' : ''}]`, g.id).run();
+      if (upd.meta.changes !== 1) return bad('not_voidable');
+      if (a.refund && g.stripe_payment_intent && env.STRIPE_SECRET_KEY) {
+        try { await refund(env, g.stripe_payment_intent); }
+        catch { await db.prepare("UPDATE gift_codes SET note = COALESCE(note,'') || ' [RIMBORSO NON RIUSCITO: farlo da Stripe]' WHERE id = ?").bind(g.id).run(); return json({ error: 'refund_failed' }, 502); }
+      }
+      return ok();
+    }
+    case 'gift_resend': { // rimanda le email del regalo (es. indirizzo del destinatario corretto)
+      const g = await db.prepare('SELECT * FROM gift_codes WHERE id = ?').bind(String(a.id)).first<Gift>();
+      if (!g || g.source !== 'purchase' || !['active', 'redeemed'].includes(g.status)) return bad('not_found');
+      if (typeof a.recipientEmail === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.recipientEmail)) { g.recipient_email = a.recipientEmail.slice(0, 120); g.delivery = 'email'; await db.prepare("UPDATE gift_codes SET recipient_email = ?, delivery = 'email' WHERE id = ?").bind(g.recipient_email, g.id).run(); }
+      await db.prepare("DELETE FROM email_log WHERE booking_id = ? AND kind IN ('gift_recipient','gift_buyer')").bind(g.id).run();
+      await db.prepare('UPDATE gift_codes SET sent_at = NULL, send_at = NULL WHERE id = ?').bind(g.id).run(); g.sent_at = null; g.send_at = null;
+      await sendGiftMails(env as MailEnv, g);
+      return json({ ok: true, configured: !!(env as MailEnv).RESEND_API_KEY });
     }
     default: return bad('unknown_action');
   }

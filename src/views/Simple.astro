@@ -13,7 +13,27 @@ const C: Record<string, { title: string; meta: string; kicker: string; h1: strin
   events: { title: en ? 'Private Events & Groups | Koccio Valletta' : 'Eventi privati e gruppi | Koccio La Valletta', meta: en ? 'Private dinners, tastings and company evenings at Koccio in Valletta.' : 'Cene private, degustazioni e serate aziendali da Koccio a La Valletta.', kicker: en ? 'Groups' : 'Gruppi', h1: en ? 'Private events' : 'Eventi privati' },
   privacy: { title: 'Privacy | Koccio', meta: en ? 'How Koccio Limited handles your personal data.' : 'Come Koccio Limited tratta i tuoi dati personali.', kicker: 'Legal', h1: 'Privacy policy' },
   terms: { title: en ? 'Booking Terms | Koccio' : 'Condizioni di prenotazione | Koccio', meta: en ? 'Booking, cancellation and refund terms for Koccio experiences.' : 'Condizioni di prenotazione, cancellazione e rimborso delle esperienze Koccio.', kicker: 'Legal', h1: en ? 'Booking terms' : 'Condizioni di prenotazione' },
+  giftTerms: { title: en ? 'Gift Terms | Koccio' : 'Condizioni del regalo | Koccio', meta: en ? 'Terms of the Koccio wine tasting gift: validity, use, refund.' : 'Condizioni del regalo degustazione Koccio: validità, uso, rimborso.', kicker: en ? 'Gift' : 'Regalo', h1: en ? 'Gift terms' : 'Condizioni del regalo' },
 };
+const giftTerms: [string, string][] = en ? [
+  ['What it is', 'A gift code for one wine tasting at Koccio, 190 Triq Santa Luċija, Valletta. It is not a money voucher: it covers the path (Local Maltese, Italian or Premium) and the number of guests (one or two) shown on the card, with a starter, a main and a dessert per person. Extra drinks and anything else are not included.'],
+  ['How to use it', 'Book a date on kocciovalletta.com/wine-tasting and enter the code in the booking form. Sessions run Monday to Friday at 12:00 and 18:00, subject to seats being available. The code is used once and in full: if fewer guests come, the rest is not refunded or carried over. For more guests, make a separate booking for the same session.'],
+  ['Validity', 'The code is valid for 6 months from the day of purchase (for cards handed over at Koccio, from the day the card is activated). The expiry date is shown on the card. After that date the code can no longer be used.'],
+  ['Changing or cancelling a booking', 'A booking made with a gift code can be cancelled from the link in the confirmation email. If you cancel more than 48 hours before the session, the code becomes valid again. Inside 48 hours the code is not returned, but someone else can come in your place.'],
+  ['Refunds', 'Whoever bought the gift online can ask for a full refund within 14 days of purchase, as long as the code has not been used: write to koccioltd@gmail.com from the email used for the purchase. The code cannot be exchanged for money and has no cash value.'],
+  ['Price and VAT', 'Prices include VAT at 18%. If the price of the tasting changes after the purchase, the gift still covers the same tasting with nothing more to pay.'],
+  ['Who can use it', 'Guests aged 18 or over; we may ask for ID. The code is a bearer code: whoever has it can use it, so treat it like the gift it is. Koccio cannot replace a code that someone else has already used.'],
+  ['Who we are', 'Koccio Limited, 190 Triq Santa Luċija, Valletta, Malta. Questions: koccioltd@gmail.com.'],
+] : [
+  ['Che cos’è', 'Un codice regalo per una degustazione di vini da Koccio, 190 Triq Santa Luċija, La Valletta. Non è un buono in denaro: copre il percorso (Locale maltese, Italiano o Premium) e il numero di persone (una o due) indicati sulla card, con uno starter, un main e un dolce a persona. Altre bevande e tutto il resto non sono inclusi.'],
+  ['Come si usa', 'Si prenota una data su kocciovalletta.com/it/degustazione-vini inserendo il codice nel form. I turni sono dal lunedì al venerdì alle 12:00 e alle 18:00, se ci sono posti. Il codice si usa una volta sola e per intero: se venite in meno, la parte non usata non viene rimborsata né conservata. Per più persone si fa una prenotazione separata nello stesso turno.'],
+  ['Validità', 'Il codice vale 6 mesi dal giorno dell’acquisto (per le card consegnate da Koccio, dal giorno in cui la card viene attivata). La scadenza è scritta sulla card. Dopo quella data il codice non si può più usare.'],
+  ['Modificare o annullare una prenotazione', 'Una prenotazione fatta con un codice regalo si annulla dal link nell’email di conferma. Se annulli più di 48 ore prima del turno, il codice torna valido. Dentro le 48 ore il codice non viene restituito, ma può venire un’altra persona al tuo posto.'],
+  ['Rimborsi', 'Chi ha comprato il regalo online può chiedere il rimborso pieno entro 14 giorni dall’acquisto, se il codice non è stato usato: basta scrivere a koccioltd@gmail.com dall’email usata per l’acquisto. Il codice non è convertibile in denaro.'],
+  ['Prezzo e IVA', 'I prezzi includono l’IVA al 18%. Se il prezzo della degustazione cambia dopo l’acquisto, il regalo copre comunque la stessa degustazione senza differenze da pagare.'],
+  ['Chi può usarlo', 'Solo maggiori di 18 anni; possiamo chiedere un documento. Il codice è al portatore: chi lo ha può usarlo, quindi va custodito come un regalo. Koccio non può sostituire un codice già usato da un’altra persona.'],
+  ['Chi siamo', 'Koccio Limited, 190 Triq Santa Luċija, La Valletta, Malta. Domande: koccioltd@gmail.com.'],
+];
 const c = C[page];
 ---
 <Base lang={lang} page={page} title={c.title} description={c.meta}>
@@ -49,6 +69,10 @@ const c = C[page];
       {page === 'events' && <>
         <p class="body" style="margin-top:24px">{en ? 'Private dinners, tastings and company evenings. Tell us the date and the number of guests and we will reply by email.' : 'Cene private, degustazioni e serate aziendali. Dicci la data e il numero di ospiti e ti rispondiamo via email.'}</p>
         <p class="acts"><a class="cta" href={`mailto:${site.email}?subject=Private%20event`}>{en ? 'Write to us' : 'Scrivici'}</a> <span class="todo">{en ? 'form in phase 2' : 'form nella fase 2'}</span></p>
+      </>}
+      {page === 'giftTerms' && <>
+        <div style="max-width:780px">{giftTerms.map(([h, txt]) => <><h2 class="h3" style="margin-top:36px">{h}</h2><p class="body" style="margin-top:12px">{txt}</p></>)}</div>
+        <p class="acts"><a class="cta" href={en ? '/gift' : '/it/regala'}>{en ? 'Give a wine tasting' : 'Regala una degustazione'} <span class="ar" aria-hidden="true">→</span></a></p>
       </>}
       {(page === 'privacy' || page === 'terms') && <p class="note">{en ? 'Legal text to be updated (Stripe, Gmail, Cloudflare; 24-month retention; full refund up to 48 h before).' : 'Testo legale da aggiornare (Stripe, Gmail, Cloudflare; conservazione 24 mesi; rimborso pieno fino a 48 h prima).'}</p>}
     </div>

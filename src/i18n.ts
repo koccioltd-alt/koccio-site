@@ -12,6 +12,9 @@ export const routes = {
   terms: { en: '/booking-terms', it: '/it/condizioni' },
   confirmed: { en: '/booking-confirmed', it: '/it/booking-confirmed' },
   manage: { en: '/manage-booking', it: '/it/gestisci-prenotazione' },
+  gift: { en: '/gift', it: '/it/regala' },
+  giftCard: { en: '/gift-card', it: '/it/regalo-card' },
+  giftTerms: { en: '/gift-terms', it: '/it/condizioni-regalo' },
 } as const;
 export type RouteKey = keyof typeof routes;
 

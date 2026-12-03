@@ -1,0 +1,188 @@
+---
+// Pagina "Regala una degustazione": scegli percorso e persone, scrivi a chi è, scegli la consegna, paga con Stripe.
+import Base from '../layouts/Base.astro';
+import exps from '../data/experiences.json';
+import { routes, type Lang } from '../i18n';
+const { lang } = Astro.props as { lang: Lang };
+const en = lang === 'en';
+const e = exps['wine-tasting'];
+const tiers = e.tiers;
+const L = en ? {
+  s1: 'What you are giving', s2: 'Who it is for', s3: 'How to deliver it', s4: 'Your details',
+  people: 'Guests', one: 'One guest', two: 'Two guests', recipient: 'Recipient’s name', message: 'Personal message (optional)', from: 'From', fromHint: 'How you sign the gift',
+  byEmail: 'Email to the recipient', byEmailD: 'We send the card for you, now or on a day you choose.', byPrint: 'PDF to print', byPrintD: 'Only you receive it. Print it and hand it over.',
+  recEmail: 'Recipient’s email', when: 'When to send it', now: 'Right away', later: 'On a chosen day', day: 'Day (sent at 08:00 Malta time)',
+  name: 'Your name', email: 'Your email', phone: 'Phone (optional)', terms: 'I accept the gift terms: valid 6 months, used once, refundable within 14 days if unused.',
+  pay: 'Continue to payment', total: 'Total', vat: '18% VAT included', wait: 'Opening secure payment…', proto: 'Preview: on the real site secure payment opens here.',
+  pvFor: 'For', pvFrom: 'From', pvName: 'their name', pvMsg: 'Your message appears here.', pvCode: 'Gift code', pvCodeV: 'created after payment', pvKind: 'A wine tasting',
+  g1: 'for one guest', g2: 'for two guests',
+  errors: { bad_contact: 'Please check your name and email.', bad_names: 'Add the recipient’s name and your signature.', bad_recipient_email: 'Please check the recipient’s email.', bad_send_date: 'Choose a day within the next 6 months.', terms_required: 'Please accept the gift terms.', pick_tier: 'Choose a path.', payment_unavailable: 'Payment is not available right now. Please try again in a few minutes.', generic: 'Something went wrong. Please try again.' },
+} : {
+  s1: 'Che cosa regali', s2: 'A chi lo regali', s3: 'Come consegnarlo', s4: 'I tuoi dati',
+  people: 'Persone', one: 'Una persona', two: 'Due persone', recipient: 'Nome di chi lo riceve', message: 'Messaggio personale (facoltativo)', from: 'Da parte di', fromHint: 'Come firmi il regalo',
+  byEmail: 'Email a chi lo riceve', byEmailD: 'Spediamo noi la card, subito o nel giorno che scegli.', byPrint: 'PDF da stampare', byPrintD: 'Arriva solo a te. Lo stampi e lo consegni a mano.',
+  recEmail: 'Email di chi lo riceve', when: 'Quando spedirlo', now: 'Subito', later: 'In un giorno preciso', day: 'Giorno (parte alle 08:00, ora di Malta)',
+  name: 'Il tuo nome', email: 'La tua email', phone: 'Telefono (facoltativo)', terms: 'Accetto le condizioni del regalo: vale 6 mesi, si usa una volta, rimborsabile entro 14 giorni se non usato.',
+  pay: 'Continua al pagamento', total: 'Totale', vat: 'IVA 18% inclusa', wait: 'Apriamo il pagamento sicuro…', proto: 'Anteprima: sul sito vero qui si apre il pagamento sicuro.',
+  pvFor: 'Per', pvFrom: 'Da parte di', pvName: 'il suo nome', pvMsg: 'Qui compare il tuo messaggio.', pvCode: 'Codice regalo', pvCodeV: 'nasce dopo il pagamento', pvKind: 'Una degustazione di vini',
+  g1: 'per una persona', g2: 'per due persone',
+  errors: { bad_contact: 'Controlla nome ed email.', bad_names: 'Scrivi il nome di chi lo riceve e la tua firma.', bad_recipient_email: 'Controlla l’email di chi lo riceve.', bad_send_date: 'Scegli un giorno entro i prossimi 6 mesi.', terms_required: 'Accetta le condizioni del regalo.', pick_tier: 'Scegli un percorso.', payment_unavailable: 'Il pagamento non è disponibile in questo momento. Riprova tra qualche minuto.', generic: 'Qualcosa non ha funzionato. Riprova.' },
+};
+const title = en ? 'Give a Wine Tasting in Valletta | Koccio gift' : 'Regala una degustazione a La Valletta | Koccio';
+const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one or two guests, and send it by email or print it. They pick the date.' : 'Regala una degustazione da Koccio, La Valletta: scegli il percorso, una o due persone, e mandala via email o stampala. La data la sceglie chi la riceve.';
+---
+<Base lang={lang} page="gift" title={title} description={desc}>
+  <section class="sec wash-r phead">
+    <div class="wrap">
+      <p class="eb">{en ? 'Gift' : 'Regalo'} · {en ? 'from' : 'da'} €{e.price}</p>
+      <h1 class="h2">{en ? <>Give them an evening on the <em>steps.</em></> : <>Regala una sera sui <em>gradini.</em></>}</h1>
+      <p class="body" style="margin-top:24px;max-width:720px">{en
+        ? 'A wine tasting at our table in Valletta, with a starter, a main and a dessert. You choose the path and write the card; they choose the day, Monday to Friday at 12:00 or 18:00. The gift is valid for 6 months.'
+        : 'Una degustazione al nostro tavolo a La Valletta, con starter, main e dolce. Tu scegli il percorso e scrivi la card; chi la riceve sceglie il giorno, dal lunedì al venerdì alle 12:00 o alle 18:00. Il regalo vale 6 mesi.'}</p>
+    </div>
+  </section>
+  <section class="sec" style="padding-top:24px">
+    <div class="wrap two wt">
+      <form class="form" data-gift data-lang={lang} data-i18n={JSON.stringify(L)} novalidate>
+        <div class="step">
+          <h3>1. {L.s1}</h3>
+          <fieldset>
+            <legend>{en ? 'Path' : 'Percorso'}</legend>
+            <div class="tiers">{tiers.map((t, i) => (
+              <label class="tier"><input type="radio" name="tier" value={t.id} data-price={t.price} data-name={t.name[lang]} checked={i === 1} /><span class="col"><span><b>{t.name[lang]}</b><i data-tier-price>€{t.price}</i></span><small>{t.desc[lang]}</small></span></label>
+            ))}</div>
+          </fieldset>
+          <fieldset>
+            <legend>{L.people}</legend>
+            <div class="tiers gopt g2">
+              <label class="tier"><input type="radio" name="people" value="1" /><span><b>{L.one}</b></span></label>
+              <label class="tier"><input type="radio" name="people" value="2" checked /><span><b>{L.two}</b></span></label>
+            </div>
+          </fieldset>
+        </div>
+        <div class="step">
+          <h3>2. {L.s2}</h3>
+          <label for="g-rec">{L.recipient}</label>
+          <input id="g-rec" name="recipientName" maxlength="60" required />
+          <label for="g-msg">{L.message}</label>
+          <textarea id="g-msg" name="message" maxlength="300"></textarea>
+          <p class="cnt"><span data-count>0</span> / 300</p>
+          <label for="g-from">{L.from}</label>
+          <input id="g-from" name="fromName" maxlength="60" required placeholder={L.fromHint} />
+        </div>
+        <div class="step">
+          <h3>3. {L.s3}</h3>
+          <div class="tiers gopt g2" style="margin-top:14px">
+            <label class="tier"><input type="radio" name="delivery" value="email" checked /><span class="col"><span><b>{L.byEmail}</b></span><small>{L.byEmailD}</small></span></label>
+            <label class="tier"><input type="radio" name="delivery" value="print" /><span class="col"><span><b>{L.byPrint}</b></span><small>{L.byPrintD}</small></span></label>
+          </div>
+          <div data-email-box>
+            <label for="g-remail">{L.recEmail}</label>
+            <input id="g-remail" name="recipientEmail" type="email" maxlength="120" />
+            <fieldset>
+              <legend>{L.when}</legend>
+              <div class="tiers gopt g2">
+                <label class="tier"><input type="radio" name="when" value="now" checked /><span><b>{L.now}</b></span></label>
+                <label class="tier"><input type="radio" name="when" value="later" /><span><b>{L.later}</b></span></label>
+              </div>
+            </fieldset>
+            <div data-date-box hidden>
+              <label for="g-date">{L.day}</label>
+              <input id="g-date" name="sendDate" type="date" />
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <h3>4. {L.s4}</h3>
+          <label for="g-name">{L.name}</label>
+          <input id="g-name" name="buyerName" autocomplete="name" maxlength="80" required />
+          <label for="g-email">{L.email}</label>
+          <input id="g-email" name="buyerEmail" type="email" autocomplete="email" maxlength="120" required />
+          <label for="g-phone">{L.phone}</label>
+          <input id="g-phone" name="buyerPhone" type="tel" autocomplete="tel" maxlength="30" />
+          <label class="check"><input type="checkbox" name="terms" required /> <span><a href={routes.giftTerms[lang]}>{L.terms}</a></span></label>
+        </div>
+        <div class="row" style="margin-top:20px">
+          <div><label>{L.total}</label><p class="tot" data-total>€{tiers[1].price * 2}</p></div>
+          <p class="cnt" style="text-align:right;margin-bottom:14px">{L.vat}</p>
+        </div>
+        <button class="cta" type="submit">{L.pay} <span class="ar" aria-hidden="true">→</span></button>
+        <p class="status" data-status aria-live="polite"></p>
+      </form>
+      <div class="stick" aria-hidden="true">
+        <div class="gc" data-preview>
+          <div class="gc-f">
+            <img src="/assets/koccio_light.svg" alt="" width="84" height="56" />
+            <p class="gt">{L.pvKind},<br /><span data-pv-for-label>{en ? 'for' : 'per'}</span> <em data-pv-rec>{L.pvName}</em></p>
+            <p class="gm" data-pv-meta></p>
+          </div>
+          <div class="gc-b">
+            <p class="gmsg" data-pv-msg>{L.pvMsg}</p>
+            <p class="gfrom" data-pv-from></p>
+            <div class="gc-code"><small>{L.pvCode}</small><b>KOC-····-····</b><p class="gexp">{L.pvCodeV}</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+<script>
+  const form = document.querySelector<HTMLFormElement>('form[data-gift]')!;
+  const L = JSON.parse(form.dataset.i18n!);
+  const lang = form.dataset.lang!;
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const val = (n: string) => (form.elements.namedItem(n) as RadioNodeList).value;
+  const tierInputs = [...form.querySelectorAll<HTMLInputElement>('input[name=tier]')];
+  const total = $('[data-total]'), status = $('[data-status]'), btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+  const emailBox = $('[data-email-box]'), dateBox = $('[data-date-box]');
+  const rec = form.recipientName as HTMLInputElement, msg = form.message as HTMLTextAreaElement, from = form.fromName as HTMLInputElement, buyer = form.buyerName as HTMLInputElement;
+  const sendDate = form.sendDate as HTMLInputElement, recEmail = form.recipientEmail as HTMLInputElement;
+  let fromTouched = false, demo = false;
+
+  // giorni ammessi per l'invio programmato: da domani a 6 mesi
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  sendDate.min = iso(new Date(Date.now() + 86400000)); sendDate.max = iso(new Date(Date.now() + 179 * 86400000));
+
+  function upd() {
+    const t = tierInputs.find((x) => x.checked)!; const people = Number(val('people'));
+    total.textContent = `€${Number(t.dataset.price) * people}`;
+    $('[data-pv-rec]').textContent = rec.value.trim() || L.pvName;
+    $('[data-pv-msg]').textContent = msg.value.trim() || L.pvMsg;
+    $('[data-pv-from]').textContent = from.value.trim() ? `${L.pvFrom} ${from.value.trim()}` : '';
+    $('[data-pv-meta]').textContent = `${t.dataset.name} · ${people === 1 ? L.g1 : L.g2}`;
+    $('[data-count]').textContent = String(msg.value.length);
+    const byEmail = val('delivery') === 'email';
+    emailBox.hidden = !byEmail; recEmail.required = byEmail;
+    dateBox.hidden = val('when') !== 'later'; sendDate.required = byEmail && val('when') === 'later';
+  }
+  form.addEventListener('input', upd); form.addEventListener('change', upd);
+  from.addEventListener('input', () => { fromTouched = true; });
+  buyer.addEventListener('input', () => { if (!fromTouched) { from.value = buyer.value.trim().split(/\s+/)[0] ?? ''; upd(); } });
+  // percorso scelto dal link (es. /gift?tier=premium)
+  const want = new URLSearchParams(location.search).get('tier'); const w = tierInputs.find((x) => x.value === want); if (w) w.checked = true;
+  // prezzi aggiornati dal backoffice
+  fetch('/api/gift').then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? r.json() : Promise.reject())).then((j) => {
+    for (const t of j.tiers ?? []) { const inp = tierInputs.find((x) => x.value === t.id); if (inp) { inp.dataset.price = String(t.price); inp.closest('label')!.querySelector('[data-tier-price]')!.textContent = `€${t.price}`; } }
+    upd();
+  }).catch(() => { demo = true; });
+  upd();
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+    if (demo) { status.textContent = L.proto; return; }
+    btn.disabled = true; status.textContent = L.wait;
+    const fd = new FormData(form);
+    try {
+      const r = await fetch('/api/gift', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+        lang, tier: val('tier'), people: Number(val('people')), recipientName: fd.get('recipientName'), message: fd.get('message'), fromName: fd.get('fromName'),
+        delivery: val('delivery'), recipientEmail: fd.get('recipientEmail'), sendDate: val('when') === 'later' ? fd.get('sendDate') : undefined,
+        buyerName: fd.get('buyerName'), buyerEmail: fd.get('buyerEmail'), buyerPhone: fd.get('buyerPhone') || undefined, terms: fd.get('terms') === 'on' }) });
+      const j = await r.json();
+      if (j.checkoutUrl) { location.href = j.checkoutUrl; return; }
+      if (j.confirmUrl) { location.href = j.confirmUrl; return; }
+      status.textContent = L.errors[j.error] ?? L.errors.generic;
+    } catch { status.textContent = L.errors.generic; }
+    btn.disabled = false;
+  });
+</script>

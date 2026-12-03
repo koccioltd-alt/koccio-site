@@ -12,7 +12,8 @@
   "vars": {
     "SITE_URL": "https://www.kocciovalletta.com",
     "ADMIN_EMAILS": "koccioltd@gmail.com",
-    "HOLD_MINUTES": "30"
+    "HOLD_MINUTES": "30",
+    "GIFT_MONTHS": "6"
   }
   // Segreti (wrangler secret put): STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, ADMIN_KEY (solo se non si usa Cloudflare Access)
 }

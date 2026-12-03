@@ -11,6 +11,7 @@ const L = en ? {
   noRefund: (h: number) => `We are inside the ${h}-hour window, so cancelling is not refundable. You can still pass your seat to a friend: reply to the confirmation email with their name.`,
   started: 'This tasting has already started or taken place.', cancelBtn: 'Cancel my booking', cancelNoRefund: 'Cancel without refund', confirm: 'Are you sure? This cannot be undone.', yes: 'Yes, cancel', no: 'Keep my booking',
   done: (r: string) => r ? `Cancelled. We are refunding ${r}; it usually arrives within 5–10 business days. A confirmation is on its way by email.` : 'Cancelled. Your seat is free again for someone else. A confirmation is on its way by email.',
+  giftBack: (h: number) => `You are more than ${h} hours before the start: if you cancel now, your gift code becomes valid again and you can pick another date.`, giftLost: (h: number) => `We are inside the ${h}-hour window, so if you cancel the gift code does not come back. You can still pass your seat to a friend: reply to the confirmation email with their name.`, giftDone: 'Cancelled. Your gift code is valid again: pick another date whenever you like.', giftTotal: 'Covered by your gift', cancelGift: 'Cancel and keep my gift', cancelGiftLost: 'Cancel without getting the gift back',
   already: 'This booking is cancelled.', help: 'Allergies, a name change or questions? Write to us', err: 'Something went wrong. Please try again or write to us.', demo: 'Preview with sample data: on the real site this page opens from the link in the emails.',
 } : {
   eb: 'La tua prenotazione', loading: 'Carichiamo la tua prenotazione…', notFound: 'Non troviamo questa prenotazione. Controlla il link nell’email o scrivici.',
@@ -19,9 +20,10 @@ const L = en ? {
   noRefund: (h: number) => `Siamo dentro le ${h} ore, quindi la cancellazione non prevede rimborso. Puoi però cedere il posto a un amico: rispondi all’email di conferma con il suo nome.`,
   started: 'Questa degustazione è già iniziata o passata.', cancelBtn: 'Cancella la prenotazione', cancelNoRefund: 'Cancella senza rimborso', confirm: 'Sei sicuro? Non si può annullare.', yes: 'Sì, cancella', no: 'Tengo la prenotazione',
   done: (r: string) => r ? `Cancellata. Ti rimborsiamo ${r}: di solito arriva in 5–10 giorni lavorativi. Ti arriva anche un’email di conferma.` : 'Cancellata. Il posto torna libero per qualcun altro. Ti arriva anche un’email di conferma.',
+  giftBack: (h: number) => `Mancano più di ${h} ore: se cancelli ora il codice regalo torna valido e scegli un’altra data.`, giftLost: (h: number) => `Siamo dentro le ${h} ore, quindi se cancelli il codice regalo non torna valido. Puoi però cedere il posto a un amico: rispondi all’email di conferma con il suo nome.`, giftDone: 'Cancellata. Il tuo codice regalo è di nuovo valido: scegli un’altra data quando vuoi.', giftTotal: 'Coperto dal tuo regalo', cancelGift: 'Cancella e tieni il regalo', cancelGiftLost: 'Cancella senza riavere il regalo',
   already: 'Questa prenotazione è cancellata.', help: 'Allergie, cambio nome o domande? Scrivici', err: 'Qualcosa non ha funzionato. Riprova o scrivici.', demo: 'Anteprima con dati di esempio: sul sito vero questa pagina si apre dal link nelle email.',
 };
-const strings = { ...L, refundable: L.refundable(48), noRefund: L.noRefund(48), doneR: L.done('§'), done0: L.done('') };
+const strings = { ...L, refundable: L.refundable(48), noRefund: L.noRefund(48), giftBack: L.giftBack(48), giftLost: L.giftLost(48), doneR: L.done('§'), done0: L.done('') };
 ---
 <Base lang={lang} page="manage" title={en ? 'Manage your booking · Koccio' : 'Gestisci la prenotazione · Koccio'} description={en ? 'View or cancel your Koccio booking.' : 'Vedi o cancella la tua prenotazione da Koccio.'} noindex>
   <section class="sec wash phead">
@@ -54,13 +56,13 @@ const strings = { ...L, refundable: L.refundable(48), noRefund: L.noRefund(48), 
   function show(b: any, note = '') {
     dl.hidden = false;
     dl.innerHTML = '';
-    const rows: [string, string][] = [[S.when, fmt(b.date) + ', ' + b.time], [S.guests, String(b.people)], [S.total, eur(b.amount_cents)], [S.status, S.st[b.status] || b.status]];
+    const rows: [string, string][] = [[S.when, fmt(b.date) + ', ' + b.time], [S.guests, String(b.people)], [S.total, b.gift ? S.giftTotal : eur(b.amount_cents)], [S.status, S.st[b.status] || b.status]];
     for (const [k, v] of rows) { const d = document.createElement('div'); const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; d.append(dt, dd); dl.append(d); }
     acts.innerHTML = '';
-    msg.textContent = note || (b.status === 'cancelled' ? S.already : !b.canCancel ? (b.status === 'paid' ? S.started : '') : b.refundable ? S.refundable : S.noRefund);
+    msg.textContent = note || (b.status === 'cancelled' ? S.already : !b.canCancel ? (b.status === 'paid' ? S.started : '') : b.gift ? (b.refundable ? S.giftBack : S.giftLost) : b.refundable ? S.refundable : S.noRefund);
     if (demo) msg.textContent += ' ' + S.demo;
     if (b.status === 'paid' && b.canCancel) {
-      const btn = document.createElement('button'); btn.className = 'cta ol'; btn.type = 'button'; btn.textContent = b.refundable ? S.cancelBtn : S.cancelNoRefund;
+      const btn = document.createElement('button'); btn.className = 'cta ol'; btn.type = 'button'; btn.textContent = b.gift ? (b.refundable ? S.cancelGift : S.cancelGiftLost) : b.refundable ? S.cancelBtn : S.cancelNoRefund;
       btn.onclick = () => confirmBox(b); acts.append(btn);
     }
   }
@@ -78,7 +80,7 @@ const strings = { ...L, refundable: L.refundable(48), noRefund: L.noRefund(48), 
         const res = await fetch('/api/manage', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ b: id, t, acceptNoRefund: !b.refundable }) });
         const j = await res.json();
         if (!res.ok) { show(j.status ? j : b, S.err); return; }
-        show({ ...j, status: 'cancelled', canCancel: false }, j.refunded_cents ? S.doneR.replace('§', eur(j.refunded_cents)) : S.done0);
+        show({ ...j, status: 'cancelled', canCancel: false }, j.giftBack ? S.giftDone : j.refunded_cents ? S.doneR.replace('§', eur(j.refunded_cents)) : S.done0);
       } catch { show(b, S.err); }
     };
     row.append(y, n); acts.append(p, row);

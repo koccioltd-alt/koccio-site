@@ -44,3 +44,30 @@ export async function refund(env: Env, paymentIntent: string) {
   const r = await fetch('https://api.stripe.com/v1/refunds', { method: 'POST', headers: { Authorization: `Bearer ${(env.STRIPE_SECRET_KEY ?? "").trim()}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ payment_intent: paymentIntent }) });
   if (!r.ok) throw new Error('refund_failed');
 }
+
+/** Checkout di un regalo: una riga "Gift · Italian wine tasting for 2". I dati del regalo stanno nel D1, in Stripe va solo l'id. */
+export async function createGiftCheckout(env: Env, g: { id: string; token: string; lang: string; email: string; amountCents: number; tierName: string; people: number }) {
+  const site = env.SITE_URL ?? 'http://localhost:4321';
+  const it = g.lang === 'it';
+  const f = new URLSearchParams({
+    mode: 'payment',
+    'payment_method_types[0]': 'card',
+    customer_email: g.email,
+    'metadata[gift_id]': g.id,
+    'payment_intent_data[metadata][gift_id]': g.id,
+    'payment_intent_data[description]': `Koccio gift ${g.id}`,
+    'line_items[0][quantity]': '1',
+    'line_items[0][price_data][currency]': 'eur',
+    'line_items[0][price_data][unit_amount]': String(g.amountCents),
+    'line_items[0][price_data][product_data][name]': it ? `Regalo · Degustazione ${g.tierName} per ${g.people}` : `Gift · ${g.tierName} wine tasting for ${g.people}`,
+    locale: it ? 'it' : 'en',
+    success_url: `${site}${it ? '/it/regalo-card' : '/gift-card'}?g=${g.id}&t=${g.token}&new=1`,
+    cancel_url: `${site}${it ? '/it/regala' : '/gift'}`,
+  });
+  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+    method: 'POST', headers: { Authorization: `Bearer ${(env.STRIPE_SECRET_KEY ?? "").trim()}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: f,
+  });
+  const j: any = await r.json();
+  if (!r.ok) { console.error('stripe gift checkout', r.status, j?.error?.type, j?.error?.code, j?.error?.message); throw new Error(`stripe_${r.status}_${j?.error?.type ?? ''}_${j?.error?.code ?? ''}`); }
+  return { id: j.id as string, url: j.url as string };
+}

@@ -1,0 +1,18 @@
+import type { APIRoute } from 'astro';
+import { allowAttempt, findByCode, giftState, normalizeCode } from '../../../lib/gift';
+import { json, envOf } from '../../../lib/http';
+export const prerender = false;
+
+// POST /api/gift/check { code } → il codice è valido? Per quale percorso e quante persone?
+export const POST: APIRoute = async ({ request, locals }) => {
+  const env = envOf(locals);
+  let b: any;
+  try { b = await request.json(); } catch { return json({ error: 'bad_json' }, 400); }
+  if (!(await allowAttempt(env.DB, request))) return json({ error: 'too_many' }, 429);
+  const code = normalizeCode(b.code);
+  const g = code ? await findByCode(env.DB, code) : null;
+  const state = giftState(g);
+  if (state === 'ok') return json({ ok: true, code, tier: g!.tier, people: g!.people, expires_at: g!.expires_at, recipient: g!.recipient_name ?? null });
+  // Per i codici usati o scaduti diciamo quando (aiuta chi ha il regalo), senza altri dati
+  return json({ error: state === 'void' ? 'not_found' : state, at: state === 'used' ? g!.redeemed_at : state === 'expired' ? g!.expires_at : undefined }, state === 'not_found' || state === 'void' ? 404 : 409);
+};

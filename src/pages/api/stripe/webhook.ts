@@ -2,9 +2,11 @@ import type { APIRoute } from 'astro';
 import { verifyStripe } from '../../../lib/stripe';
 import { json, envOf } from '../../../lib/http';
 import { notifyStaffNew, sendOnce, type MailEnv } from '../../../lib/mail';
+import { activateGift, type GiftEnv } from '../../../lib/gift';
+import { sendGiftMails } from '../../../lib/giftmail';
 export const prerender = false;
 
-// Webhook Stripe: conferma su checkout.session.completed, libera i posti su checkout.session.expired. Idempotente.
+// Webhook Stripe: prenotazioni e regali. Conferma su checkout.session.completed, libera i posti su checkout.session.expired. Idempotente.
 export const POST: APIRoute = async ({ request, locals }) => {
   const env = envOf(locals);
   const payload = await request.text();
@@ -15,6 +17,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
   const ev = JSON.parse(payload);
   const s = ev.data?.object ?? {};
+  // Regalo: nasce valido (con il suo codice) solo qui, mai dalla pagina di successo. Ripetere l'evento non crea un secondo codice.
+  const giftId = s.metadata?.gift_id;
+  if (giftId) {
+    if (ev.type === 'checkout.session.completed' && s.payment_status === 'paid') {
+      const g = await activateGift(env as GiftEnv, giftId, s.payment_intent ?? null);
+      if (g) await sendGiftMails(env as MailEnv, g);
+    } else if (ev.type === 'checkout.session.expired') {
+      await env.DB.prepare("DELETE FROM gift_codes WHERE id = ? AND status = 'pending'").bind(giftId).run();
+    }
+    return json({ ok: true });
+  }
   const id = s.metadata?.booking_id ?? s.client_reference_id;
   if (!id) return json({ ok: true });
   if (ev.type === 'checkout.session.completed' && s.payment_status === 'paid') {

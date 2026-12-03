@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import BookingForm from '../components/BookingForm.astro';
 import site from '../data/site.json';
 import exps from '../data/experiences.json';
-import { t, type Lang, type RouteKey } from '../i18n';
+import { routes, t, type Lang, type RouteKey } from '../i18n';
 const { lang, id, page } = Astro.props as { lang: Lang; id: keyof typeof exps; page: RouteKey };
 const e = exps[id];
 const s = t[lang];
@@ -21,6 +21,7 @@ const faq = en ? [
   ['What if I can’t make it?', 'Cancel from the link in your email up to 48 hours before for a full refund. After that we can’t refund, but you can send a friend in your place. The day before we send you a reminder with the same link.'],
   ['How do I find you?', 'Triq Santa Luċija is one of Valletta’s stepped streets: come on foot and look for the open blue door. Access is by steps only.'],
   ['Minimum age?', '18+. We ask for ID if in doubt.'],
+  ['Can I give it as a gift?', 'Yes. Choose the path and one or two guests, write a message and we send the card by email or you print it. Whoever receives it picks the date within 6 months.'],
   ['Private group or company?', 'For more than 10 people or a private session, write to us and we will find a date.'],
 ] : [
   ['Devo sapere di vino?', 'Per niente. Chi conduce ti accompagna in ogni calice: da dove arriva, chi l’ha fatto e cosa cercare. Basta la curiosità.'],
@@ -31,6 +32,7 @@ const faq = en ? [
   ['E se non posso venire?', 'Cancella dal link nell’email fino a 48 ore prima e ti rimborsiamo tutto. Dopo non possiamo rimborsare, ma puoi mandare un amico al tuo posto. Il giorno prima ti mandiamo un promemoria con lo stesso link.'],
   ['Come vi trovo?', 'Triq Santa Luċija è una delle strade a gradini di La Valletta: vieni a piedi e cerca la porta blu aperta. Accesso solo a gradini.'],
   ['Età minima?', '18+. Nel dubbio chiediamo un documento.'],
+  ['Posso regalarla?', 'Sì. Scegli il percorso e una o due persone, scrivi un messaggio e spediamo noi la card via email, oppure la stampi. Chi la riceve sceglie la data entro 6 mesi.'],
   ['Gruppo privato o aziendale?', 'Per più di 10 persone o una sessione privata scrivici e troviamo una data.'],
 ];
 const schema = [
@@ -82,6 +84,7 @@ const schema = [
         <span>{en ? 'Starter' : 'Starter'}</span><span>{en ? 'Main' : 'Main'}</span><span>{en ? 'Dessert' : 'Dolce'}</span><span>{en ? 'Wines of the path' : 'Vini del percorso'}</span>
       </div>
       <p class="body" style="margin-top:18px">{(e as any).included[lang]}</p>
+      <p class="acts"><a class="cta ol" href={routes.gift[lang]}>{en ? 'Give it as a gift' : 'Regalala'} <span class="ar" aria-hidden="true">→</span></a></p>
     </div>
   </section>
 
@@ -113,6 +116,7 @@ const schema = [
         <h2 class="h2">{en ? <>Pick your <em>day.</em></> : <>Scegli il tuo <em>giorno.</em></>}</h2>
         <p class="body" style="margin-top:20px">{en ? 'You see the seats left for each session in real time. Pay by card, Apple Pay or Google Pay; your seats are held for 30 minutes while you pay. The confirmation arrives by email, with a reminder the day before.' : 'Vedi in tempo reale i posti rimasti per ogni turno. Paghi con carta, Apple Pay o Google Pay; i posti restano bloccati 30 minuti mentre paghi. La conferma arriva via email, con un promemoria il giorno prima.'}</p>
         <p class="body">{en ? <>Full refund up to 48 hours before. <a href={termsHref}>Booking terms</a>.</> : <>Rimborso pieno fino a 48 ore prima. <a href={termsHref}>Condizioni</a>.</>}</p>
+        <p class="body">{en ? <>Have a gift code? Enter it in the form. Want to give one? <a href={routes.gift[lang]}>Give a wine tasting</a>.</> : <>Hai un codice regalo? Inseriscilo nel form. Vuoi regalarne una? <a href={routes.gift[lang]}>Regala una degustazione</a>.</>}</p>
       </div>
       <div class="stick"><BookingForm lang={lang} experience={id} price={e.price} slots={e.slots} capacity={e.capacityPerSlot} days={e.days} tiers={tiers} /></div>
     </div>
