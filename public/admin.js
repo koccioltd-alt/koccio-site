@@ -200,7 +200,7 @@
     gifts.filter(function (g) { var st = gstate(g); return gf === 'all' || st === 'active' || st === 'inactive'; }).forEach(function (g) {
       var st = gstate(g), lab = GST[st] || [st, ''];
       h += '<div class="bk" style="grid-template-columns:1fr auto"><div><span class="n" style="letter-spacing:.06em">' + esc(g.code) + '</span> · ' + esc(TN[g.tier] || g.tier) + ' · ' + g.people + (g.people > 1 ? ' persone' : ' persona') + '<br><span class="m">';
-      h += g.source === 'batch' ? 'Card fisica' + (g.note ? ' · ' + esc(g.note) : '') : 'Online €' + g.value_cents / 100 + ' · ' + esc(g.buyer_name) + ' (' + esc(g.buyer_email) + ') per ' + esc(g.recipient_name) + ' · ' + (g.delivery === 'email' ? 'email a ' + esc(g.recipient_email) + (g.sent_at ? ' ✓ inviata' : g.send_at && g.send_at > nowIso ? ' programmata ' + dshort(g.send_at) : ' in attesa di invio') : 'da stampare');
+      h += g.source === 'batch' ? 'Card fisica' + (g.note ? ' · ' + esc(g.note) : '') : 'Online €' + g.value_cents / 100 + (g.note && /promo/.test(g.note) ? ' (' + esc((g.note.match(/promo \S+ -\d+%/) || [''])[0]) + ')' : '') + ' · ' + esc(g.buyer_name) + ' (' + esc(g.buyer_email) + ') per ' + esc(g.recipient_name) + ' · ' + (g.delivery === 'email' ? 'email a ' + esc(g.recipient_email) + (g.sent_at ? ' ✓ inviata' : g.send_at && g.send_at > nowIso ? ' programmata ' + dshort(g.send_at) : ' in attesa di invio') : 'da stampare');
       h += g.expires_at ? '<br>Scade ' + dshort(g.expires_at) : '';
       h += g.status === 'redeemed' ? ' · usato' + (g.used_for ? ' per il ' + esc(g.used_for) : '') : '';
       h += '</span></div><span class="pill ' + lab[1] + '" style="align-self:start">' + lab[0] + '</span><div class="a">';

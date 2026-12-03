@@ -46,7 +46,7 @@ export async function refund(env: Env, paymentIntent: string) {
 }
 
 /** Checkout di un regalo: una riga "Gift · Italian wine tasting for 2". I dati del regalo stanno nel D1, in Stripe va solo l'id. */
-export async function createGiftCheckout(env: Env, g: { id: string; token: string; lang: string; email: string; amountCents: number; tierName: string; people: number }) {
+export async function createGiftCheckout(env: Env, g: { id: string; token: string; lang: string; email: string; amountCents: number; tierName: string; people: number; promo?: { code: string; pct: number } | null }) {
   const site = env.SITE_URL ?? 'http://localhost:4321';
   const it = g.lang === 'it';
   const f = new URLSearchParams({
@@ -59,7 +59,7 @@ export async function createGiftCheckout(env: Env, g: { id: string; token: strin
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': 'eur',
     'line_items[0][price_data][unit_amount]': String(g.amountCents),
-    'line_items[0][price_data][product_data][name]': it ? `Regalo · Degustazione ${g.tierName} per ${g.people}` : `Gift · ${g.tierName} wine tasting for ${g.people}`,
+    'line_items[0][price_data][product_data][name]': (it ? `Regalo · Degustazione ${g.tierName} per ${g.people}` : `Gift · ${g.tierName} wine tasting for ${g.people}`) + (g.promo ? ` (${g.promo.code} −${g.promo.pct}%)` : ''),
     locale: it ? 'it' : 'en',
     success_url: `${site}${it ? '/it/regalo-card' : '/gift-card'}?g=${g.id}&t=${g.token}&new=1`,
     cancel_url: `${site}${it ? '/it/regala' : '/gift'}`,

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getTiers, maltaNow } from '../../../lib/booking';
-import { activateGift, getGift, giftView, maltaToUtc, newToken, type GiftEnv } from '../../../lib/gift';
+import { activateGift, discounted, findPromo, getGift, giftView, maltaToUtc, newToken, type GiftEnv } from '../../../lib/gift';
 import { sendGiftMails } from '../../../lib/giftmail';
 import { createGiftCheckout } from '../../../lib/stripe';
 import { json, envOf } from '../../../lib/http';
@@ -16,7 +16,14 @@ const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice
 export const GET: APIRoute = async ({ url, locals }) => {
   const env = envOf(locals);
   const id = url.searchParams.get('g');
-  if (!id) return json({ tiers: (await getTiers(env.DB, EXP)).map((t) => ({ id: t.id, price: t.price_cents / 100 })) });
+  if (!id) {
+    // ?promo=CODICE → il codice sconto vale? (per la pagina /gift)
+    if (url.searchParams.has('promo')) {
+      const p = findPromo(url.searchParams.get('promo'));
+      return p && !('expired' in p) ? json({ promo: p }) : json({ error: p ? 'promo_expired' : 'promo_not_found' }, 404);
+    }
+    return json({ tiers: (await getTiers(env.DB, EXP)).map((t) => ({ id: t.id, price: t.price_cents / 100 })) });
+  }
   const g = await getGift(env.DB, id, url.searchParams.get('t'));
   if (!g) return json({ error: 'not_found' }, 404);
   return json(giftView(g));
@@ -47,16 +54,23 @@ export const POST: APIRoute = async ({ request, locals }) => {
     sendAt = at.toISOString();
   }
   const lang = b.lang === 'it' ? 'it' : 'en';
-  const id = crypto.randomUUID(), token = newToken(), amount = tier.price_cents * people;
+  // Codice sconto: se scritto ma non valido si ferma qui, così chi compra non paga il prezzo pieno senza saperlo
+  let promo: { code: string; pct: number } | null = null;
+  if (typeof b.promo === 'string' && b.promo.trim()) {
+    const p = findPromo(b.promo);
+    if (!p || 'expired' in p) return json({ error: p ? 'promo_expired' : 'promo_not_found' }, 400);
+    promo = p;
+  }
+  const id = crypto.randomUUID(), token = newToken(), amount = discounted(tier.price_cents * people, promo?.pct ?? 0);
   await env.DB.prepare(
-    `INSERT INTO gift_codes (id, token, tier, people, value_cents, source, status, lang, buyer_name, buyer_email, buyer_phone, recipient_name, recipient_email, message, from_name, delivery, send_at, created_at)
-     VALUES (?, ?, ?, ?, ?, 'purchase', 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .bind(id, token, tier.id, people, amount, lang, buyerName, buyerEmail, str(b.buyerPhone, 30) || null, recipient, recipientEmail || null, message || null, fromName, delivery, sendAt, new Date().toISOString()).run();
+    `INSERT INTO gift_codes (id, token, tier, people, value_cents, source, status, lang, buyer_name, buyer_email, buyer_phone, recipient_name, recipient_email, message, from_name, delivery, send_at, created_at, note)
+     VALUES (?, ?, ?, ?, ?, 'purchase', 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(id, token, tier.id, people, amount, lang, buyerName, buyerEmail, str(b.buyerPhone, 30) || null, recipient, recipientEmail || null, message || null, fromName, delivery, sendAt, new Date().toISOString(), promo ? `promo ${promo.code} -${promo.pct}%` : null).run();
   const cardPath = `${lang === 'it' ? '/it/regalo-card' : '/gift-card'}?g=${id}&t=${token}&new=1`;
 
   if (env.STRIPE_SECRET_KEY) {
     try {
-      const s = await createGiftCheckout(env, { id, token, lang, email: buyerEmail, amountCents: amount, tierName: lang === 'it' ? tier.name_it : tier.name_en, people });
+      const s = await createGiftCheckout(env, { id, token, lang, email: buyerEmail, amountCents: amount, tierName: lang === 'it' ? tier.name_it : tier.name_en, people, promo });
       await env.DB.prepare('UPDATE gift_codes SET stripe_session = ? WHERE id = ?').bind(s.id, id).run();
       return json({ ok: true, checkoutUrl: s.url });
     } catch (e: any) {
