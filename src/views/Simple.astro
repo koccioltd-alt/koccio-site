@@ -34,6 +34,42 @@ const giftTerms: [string, string][] = en ? [
   ['Chi può usarlo', 'Solo maggiori di 18 anni; possiamo chiedere un documento. Il codice è al portatore: chi lo ha può usarlo, quindi va custodito come un regalo. Koccio non può sostituire un codice già usato da un’altra persona.'],
   ['Chi siamo', 'Koccio Limited, 190 Triq Santa Luċija, La Valletta, Malta. Domande: koccioltd@gmail.com.'],
 ];
+const bookingTerms: [string, string][] = en ? [
+  ['What you book', 'A seat at a Koccio wine tasting at 190 Triq Santa Luċija, Valletta, on the date and session you choose, for the path you choose (Local Maltese, Italian or Premium). Each guest gets the wines of that path with a starter, a main and a dessert. Other drinks and extras are paid at the table. Sessions last about 1 hour 30 minutes.'],
+  ['Price and payment', 'Prices are per person and include VAT at 18%. You pay online by card, Apple Pay or Google Pay through Stripe. Your seats are held for 30 minutes while you pay; if the payment is not completed, they are released. The booking is confirmed when the payment goes through, and we send the confirmation by email.'],
+  ['Cancelling', 'You can cancel from the link in your confirmation email. If you cancel more than 48 hours before the session, you get a full refund to the card you paid with (banks usually take 5–10 working days). Within 48 hours, or if you do not come, the booking is not refunded, but you can send someone else in your place: just tell us their name. Bookings made with a gift code follow the gift terms: cancelling more than 48 hours before makes the code valid again.'],
+  ['Changes and late arrival', 'To change the date, write to us at least 48 hours before and we will move you if seats are free. Please arrive on time: the tasting starts together for the whole table, and we cannot repeat what you missed.'],
+  ['If we have to cancel', 'If we have to cancel a session (for example for illness or a problem at the venue), we tell you as soon as possible and give you a full refund or a new date of your choice. We are not responsible for other costs, such as travel.'],
+  ['Age, allergies and access', 'Wine tastings are for guests aged 18 or over; we may ask for ID and will not serve alcohol to anyone under 18 or visibly intoxicated. Tell us about allergies or dietary needs by email before you come. Koccio is on a stepped street and the entrance is reached by steps only.'],
+  ['Your rights', 'These terms do not limit your rights as a consumer under Maltese and EU law. For a booking for a specific date, the 14-day right of withdrawal for distance purchases does not apply (it is a leisure service for a set date), which is why the 48-hour rule above applies instead.'],
+  ['Who we are', 'Koccio Limited, 190 Triq Santa Luċija, Valletta, Malta. Questions and complaints: koccioltd@gmail.com. If we cannot resolve a complaint, you can contact the Malta Competition and Consumer Affairs Authority (MCCAA).'],
+] : [
+  ['Che cosa prenoti', 'Un posto a una degustazione di vini da Koccio, 190 Triq Santa Luċija, La Valletta, nella data e nel turno che scegli, con il percorso che scegli (Locale maltese, Italiano o Premium). A ogni persona spettano i vini del percorso con uno starter, un main e un dolce. Altre bevande ed extra si pagano al tavolo. La degustazione dura circa 1 ora e 30 minuti.'],
+  ['Prezzo e pagamento', 'I prezzi sono a persona e includono l’IVA al 18%. Si paga online con carta, Apple Pay o Google Pay tramite Stripe. I posti restano bloccati per 30 minuti mentre paghi; se il pagamento non si completa, tornano liberi. La prenotazione è confermata quando il pagamento va a buon fine e ti mandiamo la conferma via email.'],
+  ['Annullare', 'Puoi annullare dal link nell’email di conferma. Se annulli più di 48 ore prima del turno, ricevi il rimborso pieno sulla carta usata (di solito la banca impiega 5–10 giorni lavorativi). Dentro le 48 ore, o se non vieni, la prenotazione non è rimborsata, ma puoi mandare un’altra persona al tuo posto: basta dirci il nome. Le prenotazioni fatte con un codice regalo seguono le condizioni del regalo: annullando più di 48 ore prima il codice torna valido.'],
+  ['Modifiche e ritardi', 'Per cambiare data scrivici almeno 48 ore prima: ti spostiamo se ci sono posti liberi. Arriva puntuale: la degustazione parte insieme per tutto il tavolo e non possiamo ripetere la parte persa.'],
+  ['Se annulliamo noi', 'Se dobbiamo annullare un turno (per esempio per malattia o un problema nel locale), ti avvisiamo appena possibile e ti diamo il rimborso pieno o una nuova data a tua scelta. Non rispondiamo di altre spese, come il viaggio.'],
+  ['Età, allergie e accesso', 'Le degustazioni sono per maggiori di 18 anni; possiamo chiedere un documento e non serviamo alcol a minori o a persone visibilmente ubriache. Allergie o esigenze alimentari scrivicele via email prima di venire. Koccio è in una strada a gradini e l’ingresso si raggiunge solo a gradini.'],
+  ['I tuoi diritti', 'Queste condizioni non limitano i tuoi diritti di consumatore secondo la legge maltese e dell’UE. Per una prenotazione in una data precisa non si applica il recesso di 14 giorni degli acquisti a distanza (è un servizio per il tempo libero in una data stabilita): per questo vale la regola delle 48 ore.'],
+  ['Chi siamo', 'Koccio Limited, 190 Triq Santa Luċija, La Valletta, Malta. Domande e reclami: koccioltd@gmail.com. Se non riusciamo a risolvere un reclamo, puoi rivolgerti alla Malta Competition and Consumer Affairs Authority (MCCAA).'],
+];
+const privacyText: [string, string][] = en ? [
+  ['Who is responsible', 'Koccio Limited, 190 Triq Santa Luċija, Valletta, Malta, is the controller of the personal data collected on kocciovalletta.com. Contact: koccioltd@gmail.com.'],
+  ['What we collect', 'When you book: name, email, phone (optional), date, session, number of guests, path and payment status. When you buy a gift: your name, email and phone (optional), the recipient’s name and email if you choose email delivery, your message and signature. When you write to us: what you write. Card details are entered on Stripe’s page and never reach us.'],
+  ['Why we use it', 'To take and manage your booking or gift, send confirmations, reminders and the gift card (contract); to keep accounting and tax records (legal obligation); to ask for a review after your visit and to prevent fraud and abuse of gift codes (legitimate interest). If you tick the box, to send you news about Koccio events (consent, which you can withdraw at any time by replying to any email).'],
+  ['Who processes it for us', 'Stripe (payments), Cloudflare (website hosting and database), Resend (sending emails) and Google (our mailbox). If you accept cookies on the site, Meta receives data about your visit and purchases for advertising measurement. Some of these providers may process data outside the EU under the European Commission’s standard contractual clauses or adequacy decisions. We do not sell your data.'],
+  ['Cookies', 'The site works without tracking cookies. Only if you click “Accept” on the cookie banner do we load the Meta Pixel to measure our ads; you can change your mind by clearing the site’s data in your browser. Your choice is stored only in your browser.'],
+  ['How long we keep it', 'Bookings and gift records: 24 months after the visit or the gift’s expiry, then deleted, except what we must keep for accounting and tax (up to 10 years). Newsletter: until you unsubscribe.'],
+  ['Your rights', 'You can ask to access, correct, delete or receive a copy of your data, object to its use or restrict it, by writing to koccioltd@gmail.com. You can also complain to the Information and Data Protection Commissioner in Malta (idpc.org.mt).'],
+] : [
+  ['Chi è responsabile', 'Koccio Limited, 190 Triq Santa Luċija, La Valletta, Malta, è titolare dei dati personali raccolti su kocciovalletta.com. Contatto: koccioltd@gmail.com.'],
+  ['Che cosa raccogliamo', 'Quando prenoti: nome, email, telefono (facoltativo), data, turno, numero di persone, percorso e stato del pagamento. Quando compri un regalo: il tuo nome, email e telefono (facoltativo), nome ed email di chi lo riceve se scegli la consegna via email, il tuo messaggio e la firma. Quando ci scrivi: quello che scrivi. I dati della carta si inseriscono sulla pagina di Stripe e non arrivano mai a noi.'],
+  ['Perché li usiamo', 'Per gestire la prenotazione o il regalo e mandare conferme, promemoria e la card regalo (contratto); per la contabilità e le tasse (obbligo di legge); per chiederti una recensione dopo la visita e prevenire frodi e abusi dei codici regalo (interesse legittimo). Se spunti la casella, per mandarti novità sugli eventi Koccio (consenso, revocabile in ogni momento rispondendo a qualsiasi email).'],
+  ['Chi li tratta per noi', 'Stripe (pagamenti), Cloudflare (hosting del sito e database), Resend (invio delle email) e Google (la nostra casella di posta). Se accetti i cookie sul sito, Meta riceve dati sulla visita e sugli acquisti per misurare la pubblicità. Alcuni di questi fornitori possono trattare dati fuori dall’UE con le clausole contrattuali standard della Commissione europea o decisioni di adeguatezza. Non vendiamo i tuoi dati.'],
+  ['Cookie', 'Il sito funziona senza cookie di tracciamento. Solo se premi “Accetta” nel banner carichiamo il Pixel di Meta per misurare la pubblicità; puoi cambiare idea cancellando i dati del sito dal browser. La tua scelta resta solo nel tuo browser.'],
+  ['Per quanto li teniamo', 'Prenotazioni e regali: 24 mesi dopo la visita o la scadenza del regalo, poi li cancelliamo, salvo quanto dobbiamo tenere per contabilità e tasse (fino a 10 anni). Newsletter: finché non ti cancelli.'],
+  ['I tuoi diritti', 'Puoi chiedere accesso, rettifica, cancellazione o copia dei tuoi dati, opporti al loro uso o limitarlo, scrivendo a koccioltd@gmail.com. Puoi anche presentare reclamo all’Information and Data Protection Commissioner di Malta (idpc.org.mt).'],
+];
 const c = C[page];
 ---
 <Base lang={lang} page={page} title={c.title} description={c.meta}>
@@ -44,7 +80,7 @@ const c = C[page];
       {page === 'findUs' && <>
         <div class="arch" style="margin-top:32px"><img src="/assets/img/interior.jpg" alt="" loading="lazy" /></div>
         <p class="body" style="margin-top:24px">{en ? site.streetEn : site.street}, {site.city}, Malta</p>
-        <p class="body" style="margin-top:16px">{en ? 'Walk in through City Gate and down Republic Street, then turn onto Triq Santa Lucija, one of the stepped streets. Look for the open blue door. Access is by steps only.' : 'Entra da City Gate, scendi lungo Republic Street e gira in Triq Santa Lucija, una delle strade a gradini. Cerca la porta blu aperta. L\'accesso è solo a gradini.'} <span class="todo">{en ? 'directions to check' : 'percorso da verificare'}</span></p>
+        <p class="body" style="margin-top:16px">{en ? 'Walk in through City Gate and down Republic Street, then turn onto Triq Santa Lucija, one of the stepped streets. Look for the open blue door. Access is by steps only.' : 'Entra da City Gate, scendi lungo Republic Street e gira in Triq Santa Lucija, una delle strade a gradini. Cerca la porta blu aperta. L\'accesso è solo a gradini.'}</p>
         <p class="acts"><a class="cta" href={site.mapsUrl} rel="noopener">{en ? 'Open in Google Maps' : 'Apri in Google Maps'}</a></p>
         <p class="body" style="margin-top:16px">{en ? 'Monday to Thursday 11:00–22:00, Friday and Saturday 11:00–22:30. Closed on Sunday.' : 'Dal lunedì al giovedì 11:00–22:00, venerdì e sabato 11:00–22:30. Domenica chiuso.'}</p>
         <p class="body" style="margin-top:16px">Email: <a href={`mailto:${site.email}`}>{site.email}</a></p>
@@ -68,13 +104,16 @@ const c = C[page];
       </>}
       {page === 'events' && <>
         <p class="body" style="margin-top:24px">{en ? 'Private dinners, tastings and company evenings. Tell us the date and the number of guests and we will reply by email.' : 'Cene private, degustazioni e serate aziendali. Dicci la data e il numero di ospiti e ti rispondiamo via email.'}</p>
-        <p class="acts"><a class="cta" href={`mailto:${site.email}?subject=Private%20event`}>{en ? 'Write to us' : 'Scrivici'}</a> <span class="todo">{en ? 'form in phase 2' : 'form nella fase 2'}</span></p>
+        <p class="acts"><a class="cta" href={`mailto:${site.email}?subject=Private%20event`}>{en ? 'Write to us' : 'Scrivici'}</a></p>
       </>}
       {page === 'giftTerms' && <>
         <div style="max-width:780px">{giftTerms.map(([h, txt]) => <><h2 class="h3" style="margin-top:36px">{h}</h2><p class="body" style="margin-top:12px">{txt}</p></>)}</div>
         <p class="acts"><a class="cta" href={en ? '/gift' : '/it/regala'}>{en ? 'Give a wine tasting' : 'Regala una degustazione'} <span class="ar" aria-hidden="true">→</span></a></p>
       </>}
-      {(page === 'privacy' || page === 'terms') && <p class="note">{en ? 'Legal text to be updated (Stripe, Gmail, Cloudflare; 24-month retention; full refund up to 48 h before).' : 'Testo legale da aggiornare (Stripe, Gmail, Cloudflare; conservazione 24 mesi; rimborso pieno fino a 48 h prima).'}</p>}
+      {(page === 'privacy' || page === 'terms') && <div style="max-width:780px">
+        {(page === 'terms' ? bookingTerms : privacyText).map(([h, txt]) => <><h2 class="h3" style="margin-top:36px">{h}</h2><p class="body" style="margin-top:12px">{txt}</p></>)}
+        <p class="body" style="margin-top:36px;opacity:.7">{en ? 'Last updated: 3 December 2026.' : 'Ultimo aggiornamento: 3 dicembre 2026.'}</p>
+      </div>}
     </div>
   </section>
 </Base>
