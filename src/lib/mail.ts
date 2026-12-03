@@ -46,7 +46,11 @@ ${foot}
 export const p = (s: string) => `<p style="margin:0 0 14px">${s}</p>`;
 export const box = (rows: [string, string][]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 6px;border-top:1px solid #2A2760">${rows.map(([k, v]) => `<tr><td style="padding:12px 0;border-bottom:1px solid #2A2760;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#B9B6E0;width:38%">${k}</td><td style="padding:12px 0;border-bottom:1px solid #2A2760;color:#F3EFE6;font-family:Georgia,serif;font-size:18px">${v}</td></tr>`).join('')}</table>`;
 
-export function render(env: MailEnv, kind: Kind, b: B, extra: { refundable?: boolean } = {}): { subject: string; html: string; text: string } {
+/** Tutte le email partono in inglese, anche se si prenota dalla versione italiana (Giovanni, 3/12/2026). Metti 'it' per tornare alla lingua della prenotazione. */
+export const MAIL_LANG: 'en' | 'it' = 'en';
+
+export function render(env: MailEnv, kind: Kind, b0: B, extra: { refundable?: boolean } = {}): { subject: string; html: string; text: string } {
+  const b: B = MAIL_LANG === 'en' ? { ...b0, lang: 'en' } : b0; // anche il link "Manage booking" punta alla pagina inglese
   const it = b.lang === 'it';
   const n = esc(first(b.name));
   const when = `${fmtDate(b.date, b.lang)}, ${b.time}`;
@@ -88,11 +92,11 @@ export function render(env: MailEnv, kind: Kind, b: B, extra: { refundable?: boo
       p(gift ? (extra.refundable ? (it ? 'Il tuo codice regalo è di nuovo valido: puoi scegliere un\'altra data quando vuoi, entro la scadenza.' : 'Your gift code is valid again: pick another date whenever you like, before it expires.') : (it ? 'Il codice regalo non torna valido perché la cancellazione è arrivata a meno di ' + rh + ' ore dall\'inizio.' : `The gift code does not come back because the cancellation came less than ${rh} hours before the start.`)) : refunded ? (it ? `Ti rimborsiamo ${eur(refunded)} sulla carta usata: di solito arriva in 5–10 giorni lavorativi.` : `We are refunding ${eur(refunded)} to your card; it usually arrives within 5–10 business days.`) : (it ? 'Non è previsto rimborso perché la cancellazione è arrivata a meno di ' + rh + ' ore dall\'inizio.' : `No refund applies because the cancellation came less than ${rh} hours before the start.`)) +
       p(it ? 'Speriamo di vederti un\'altra volta.' : 'We hope to see you another time.'));
   } else if (kind === 'staff_new') {
-    subject = `Nuova prenotazione: ${b.name}, ${b.date} ${b.time}, ${b.people} pers.${tierName ? ' · ' + tierName : ''}`;
-    html = layout('Nuova prenotazione dal sito', p(`${esc(b.name)} ha prenotato e pagato la degustazione.`) + box([['Quando', esc(when)], ['Percorso', tierName || '—'], ['Persone', String(b.people)], ['Totale', gift ? 'Regalo (già pagato o card fisica)' : eur(b.amount_cents)], ['Email', esc(b.email || '—')], ['Telefono', esc((b as any).phone || '—')], ['Note', esc((b as any).note || '—')]]) + p(`Tutte le prenotazioni: <a href="${site(env)}/admin">${site(env)}/admin</a>`));
+    subject = `New booking: ${b.name}, ${b.date} ${b.time}, ${b.people} ${b.people === 1 ? 'guest' : 'guests'}${tierName ? ' · ' + tierName : ''}`;
+    html = layout('New booking from the website', p(`${esc(b.name)} has booked and paid for the wine tasting.`) + box([['When', esc(when)], ['Tasting', tierName || '—'], ['Guests', String(b.people)], ['Total', gift ? 'Gift (prepaid or physical card)' : eur(b.amount_cents)], ['Email', esc(b.email || '—')], ['Phone', esc((b as any).phone || '—')], ['Notes', esc((b as any).note || '—')]]) + p(`All bookings: <a href="${site(env)}/admin">${site(env)}/admin</a>`));
   } else {
-    subject = `Cancellazione online: ${b.name}, ${b.date} ${b.time}, ${b.people} pers.`;
-    html = layout('Cancellazione dal sito', p(`${esc(b.name)} (${esc(b.email)}) ha cancellato da solo/a la degustazione.`) + box([['Quando', esc(when)], ['Percorso', tierName || '—'], ['Persone', String(b.people)], ['Rimborso', gift ? (extra.refundable ? 'codice regalo tornato valido' : 'nessuno (regalo consumato)') : (b.refunded_cents ?? 0) ? eur(b.refunded_cents!) : 'nessuno']]) + p('Il posto è già tornato disponibile sul sito.'));
+    subject = `Online cancellation: ${b.name}, ${b.date} ${b.time}, ${b.people} ${b.people === 1 ? 'guest' : 'guests'}`;
+    html = layout('Cancelled on the website', p(`${esc(b.name)} (${esc(b.email)}) cancelled their wine tasting online.`) + box([['When', esc(when)], ['Tasting', tierName || '—'], ['Guests', String(b.people)], ['Refund', gift ? (extra.refundable ? 'gift code valid again' : 'none (gift used up)') : (b.refunded_cents ?? 0) ? eur(b.refunded_cents!) : 'none']]) + p('The seat is already available again on the website.'));
   }
   text = htmlToText(html);
   return { subject, html, text };
@@ -178,11 +182,11 @@ export async function notifyStaffNew(env: MailEnv & { ADMIN_EMAILS?: string; STA
 export async function sendTestEmail(env: MailEnv, to: string) {
   if (!env.RESEND_API_KEY) return { status: 'not_configured' as const };
   const from = env.MAIL_FROM ?? 'Koccio <bookings@kocciovalletta.com>';
-  const html = layout('Email di prova', p('Se leggi questa email, il sito di Koccio riesce a spedire: conferme, promemoria, recensioni e avvisi allo staff partiranno da qui.') + p(`Mittente: ${esc(from)}`));
+  const html = layout('Test email', p('If you are reading this, the Koccio website can send email: confirmations, reminders, review requests and staff alerts will go out from here.') + p(`Sender: ${esc(from)}`));
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY.trim()}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: [to], reply_to: env.MAIL_REPLY_TO ?? 'koccioltd@gmail.com', subject: 'Koccio · email di prova dal sito', html, text: 'Email di prova dal sito di Koccio: l\'invio funziona.' }),
+      body: JSON.stringify({ from, to: [to], reply_to: env.MAIL_REPLY_TO ?? 'koccioltd@gmail.com', subject: 'Koccio · test email from the website', html, text: 'Test email from the Koccio website: sending works.' }),
     });
     if (r.ok) return { status: 'sent' as const };
     return { status: 'failed' as const, error: (await r.text()).slice(0, 300) };
