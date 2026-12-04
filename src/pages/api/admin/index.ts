@@ -5,7 +5,7 @@ import { json, envOf, adminEmail, adminKeyHint } from '../../../lib/http';
 import { runMailJobs, sendOnce, sendTestEmail, type MailEnv } from '../../../lib/mail';
 import { addMonths, genCode, giftMonths, newToken, restoreGift, type Gift, type GiftEnv } from '../../../lib/gift';
 import { runGiftJobs, sendGiftMails } from '../../../lib/giftmail';
-import { visitStats } from '../../../lib/visits';
+import { abStats, visitStats } from '../../../lib/visits';
 export const prerender = false;
 
 // GET /api/admin?date=YYYY-MM-DD → tutto quello che serve al backoffice per quel giorno
@@ -26,7 +26,8 @@ export const GET: APIRoute = async ({ request, url, locals }) => {
       (SELECT group_concat(kind || ':' || status) FROM email_log l WHERE l.booking_id = g.id) AS mails
     FROM gift_codes g WHERE g.status <> 'pending' ORDER BY g.created_at DESC LIMIT 300`).all()).results;
   const visits = await visitStats(env.DB, 'gift', 7).catch(() => null);
-  return json({ date, today: maltaNow().date, experiences, days, bookings, hours, closures, gifts, giftMonths: giftMonths(env as GiftEnv), visits, now: new Date().toISOString() });
+  const ab = await abStats(env.DB).catch(() => null);
+  return json({ date, today: maltaNow().date, experiences, days, bookings, hours, closures, gifts, giftMonths: giftMonths(env as GiftEnv), visits, ab, now: new Date().toISOString() });
 };
 
 // POST /api/admin { action, ... }

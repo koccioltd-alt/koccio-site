@@ -5,6 +5,7 @@ import { sendGiftMails } from '../../../lib/giftmail';
 import { createGiftCheckout } from '../../../lib/stripe';
 import { json, envOf } from '../../../lib/http';
 import type { MailEnv } from '../../../lib/mail';
+import { recordGiftAb } from '../../../lib/visits';
 export const prerender = false;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -66,11 +67,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
     `INSERT INTO gift_codes (id, token, tier, people, value_cents, source, status, lang, buyer_name, buyer_email, buyer_phone, recipient_name, recipient_email, message, from_name, delivery, send_at, created_at, note)
      VALUES (?, ?, ?, ?, ?, 'purchase', 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .bind(id, token, tier.id, people, amount, lang, buyerName, buyerEmail, str(b.buyerPhone, 30) || null, recipient, recipientEmail || null, message || null, fromName, delivery, sendAt, new Date().toISOString(), promo ? `promo ${promo.code} -${promo.pct}%` : null).run();
+  await recordGiftAb(env.DB, id, b);
   const cardPath = `${lang === 'it' ? '/it/regalo-card' : '/gift-card'}?g=${id}&t=${token}&new=1`;
 
   if (env.STRIPE_SECRET_KEY) {
     try {
-      const s = await createGiftCheckout(env, { id, token, lang, email: buyerEmail, amountCents: amount, tierName: lang === 'it' ? tier.name_it : tier.name_en, people, promo });
+      const s = await createGiftCheckout(env, { id, token, lang, email: buyerEmail, amountCents: amount, tierName: lang === 'it' ? tier.name_it : tier.name_en, people, promo, back: b.ab === 'b' ? '/gift?v=b' : undefined });
       await env.DB.prepare('UPDATE gift_codes SET stripe_session = ? WHERE id = ?').bind(s.id, id).run();
       return json({ ok: true, checkoutUrl: s.url });
     } catch (e: any) {

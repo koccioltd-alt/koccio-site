@@ -3,8 +3,8 @@ import '../styles/global.css';
 import site from '../data/site.json';
 import { routes, t, type Lang, type RouteKey } from '../i18n';
 
-interface Props { lang: Lang; page: RouteKey; title: string; description: string; schema?: object[]; noindex?: boolean; overlay?: boolean }
-const { lang, page, title, description, schema = [], noindex = false, overlay = false } = Astro.props;
+interface Props { lang: Lang; page: RouteKey; title: string; description: string; schema?: object[]; noindex?: boolean; overlay?: boolean; bare?: boolean }
+const { lang, page, title, description, schema = [], noindex = false, overlay = false, bare = false } = Astro.props;
 const s = t[lang];
 const other: Lang = lang === 'en' ? 'it' : 'en';
 const base = Astro.site!.origin;
@@ -70,7 +70,7 @@ const href = (k: RouteKey | 'exp') => k === 'exp' ? r('home') + (lang === 'en' ?
 </head>
 <body>
   <a class="skipl" href="#main">{lang === 'en' ? 'Skip to content' : 'Vai al contenuto'}</a>
-  <div class={overlay ? 'hdr-ov' : ''} style={overlay ? 'position:absolute;left:0;right:0;top:0;z-index:5' : ''}>
+  {!bare && <div class={overlay ? 'hdr-ov' : ''} style={overlay ? 'position:absolute;left:0;right:0;top:0;z-index:5' : ''}>
     <header class="hdr wrap">
       <a class="lock" href={r('home')} aria-label="Koccio Valletta, home"><img src="/assets/koccio_light.svg" alt="" width="52" height="35" /></a>
       <nav class="nav" aria-label={lang === 'en' ? 'Main' : 'Principale'}>
@@ -83,9 +83,9 @@ const href = (k: RouteKey | 'exp') => k === 'exp' ? r('home') + (lang === 'en' ?
         </details>
       </nav>
     </header>
-  </div>
+  </div>}
   <main id="main"><slot /></main>
-  <footer class="ftr">
+  {!bare && <footer class="ftr">
     <div class="wrap">
       <div class="top"><img src="/assets/koccio_light.svg" alt="Koccio Valletta" width="44" height="30" loading="lazy" /><p>Koccio Limited · {site.street}, {site.city}, Malta · {s.closedSunday}</p></div>
       <ul class="fl">
@@ -97,7 +97,7 @@ const href = (k: RouteKey | 'exp') => k === 'exp' ? r('home') + (lang === 'en' ?
         <li><a href={site.instagram} rel="noopener">Instagram @kocciovalletta</a></li>
       </ul>
     </div>
-  </footer>
+  </footer>}
   <script>
     // Movimento leggero: comparsa allo scroll, parallasse sulle foto, numeri che contano, luce che segue il cursore sulle card.
     if (document.documentElement.classList.contains('mo')) {

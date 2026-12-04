@@ -232,6 +232,30 @@
       h += '</details>';
     })(s.visits);
 
+    if (s.ab) (function (ab) {
+      h += '<details class="panel" open><summary><h2>Test A/B pagina regali</h2><p class="sub">Solo chi arriva dagli annunci Meta: metà vede la pagina di sempre (A), metà quella guidata con la busta (B).</p></summary>';
+      if (!ab.start) { h += '<p class="sub" style="margin-top:10px">Il test parte con la prima visita da Meta sulla pagina B. Nessuna ancora.</p></details>'; return; }
+      var A = ab.variants[0] || {}, B = ab.variants[1] || {};
+      function pc(n, d) { return d ? (Math.round(n * 1000 / d) / 10) + '%' : '–'; }
+      function row(t, k, money) { return '<div class="row sp" style="padding:7px 0;border-top:1px solid var(--line)"><span>' + t + '</span><span><b>' + (money ? '€' + (A[k] || 0) : (A[k] || 0)) + '</b> <span class="sub">' + (money ? '' : pc(A[k] || 0, A.visits)) + '</span> · <b>' + (money ? '€' + (B[k] || 0) : (B[k] || 0)) + '</b> <span class="sub">' + (money ? '' : pc(B[k] || 0, B.visits)) + '</span></span></div>'; }
+      h += '<p class="sub" style="margin-top:10px">Dal ' + dshort(ab.start) + '. Per ogni riga: <b>A</b> (pagina di sempre) · <b>B</b> (guidata), con la % sulle visite.</p>';
+      h += row('Visite', 'visits') + row('Iniziano (toccano qualcosa)', 'engaged') + row('Cliccano Paga', 'pay_clicks') + row('Vanno al pagamento (dati completi)', 'checkout') + row('Acquisti completati', 'purchases') + row('Incasso', 'revenue', true);
+      h += '<div class="row sp" style="padding:7px 0;border-top:1px solid var(--line)"><span>Tempo medio</span><span><b>' + (A.avg_sec != null ? A.avg_sec + ' s' : '–') + '</b> · <b>' + (B.avg_sec != null ? B.avg_sec + ' s' : '–') + '</b></span></div>';
+      // verdetto: test sulle due proporzioni (acquisti / visite)
+      var n1 = A.visits || 0, n2 = B.visits || 0, x1 = A.purchases || 0, x2 = B.purchases || 0, v;
+      if (x1 + x2 < 10 || n1 < 100 || n2 < 100) v = 'Troppo presto per dire chi vince: servono almeno 100 visite per pagina e 10 acquisti in tutto. Intanto guarda chi arriva di più a "Cliccano Paga".';
+      else { var p = (x1 + x2) / (n1 + n2), se = Math.sqrt(p * (1 - p) * (1 / n1 + 1 / n2)), z = se ? (x2 / n2 - x1 / n1) / se : 0;
+        v = Math.abs(z) >= 1.96 ? 'Vince la pagina ' + (z > 0 ? 'B (guidata)' : 'A (di sempre)') + ': la differenza è statisticamente solida (95%).' : 'Per ora pari: la differenza può essere dovuta al caso.'; }
+      h += '<p class="pill" style="margin-top:14px">' + v + '</p>';
+      var SL = { 'open_envelope': 'Aprono la busta', 'step:1-tier': '1 · Scelta del percorso', 'step:2-guests': '2 · Persone', 'step:3-recipient': '3 · Nome di chi riceve', 'step:4-message': '4 · Messaggio', 'step:5-delivery': '5 · Consegna', 'step:6-details': '6 · I suoi dati' };
+      if (ab.steps.length) {
+        var st = {}; ab.steps.forEach(function (x) { st[x.val] = x.n; });
+        h += '<p class="pill" style="margin-top:16px">Pagina B: fin dove arrivano</p>';
+        Object.keys(SL).forEach(function (k) { var n = st[k] || 0; h += '<div class="row sp" style="margin-top:8px"><span>' + SL[k] + '</span><span><b>' + n + '</b> <span class="sub">' + pc(n, B.visits) + '</span></span></div><div class="bar"><i style="width:' + (B.visits ? Math.round(n * 100 / B.visits) : 0) + '%"></i></div>'; });
+      }
+      h += '<p class="sub" style="margin-top:12px">Anteprima: <a href="/gift?v=b" target="_blank" rel="noopener">pagina B</a> · <a href="/gift?v=a" target="_blank" rel="noopener">pagina A</a> (le tue visite non contano, non arrivano da Meta).</p></details>';
+    })(s.ab);
+
     h += '<p class="acts"><a class="tl" href="/api/admin/export.csv" data-a="export">Scarica tutte le prenotazioni (CSV) →</a></p>';
     h += '</div></div>';
     app.innerHTML = h;
