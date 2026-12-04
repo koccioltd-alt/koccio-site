@@ -149,6 +149,10 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
   const rec = form.recipientName as HTMLInputElement, msg = form.message as HTMLTextAreaElement, from = form.fromName as HTMLInputElement, buyer = form.buyerName as HTMLInputElement;
   const sendDate = form.sendDate as HTMLInputElement, recEmail = form.recipientEmail as HTMLInputElement;
   let fromTouched = false, demo = false;
+  // visita anonima (statistiche e test A/B: questa è la pagina A, la guidata è la B)
+  const vid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4);
+  const q = new URLSearchParams(location.search);
+  const src = q.has('fbclid') || /facebook|^fb|^ig|instagram|meta/i.test(q.get('utm_source') ?? '') ? 'meta' : 'other';
   let promo: { code: string; pct: number } | null = null;
 
   // giorni ammessi per l'invio programmato: da domani a 6 mesi
@@ -221,7 +225,7 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
       const r = await fetch('/api/gift', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
         lang, tier: val('tier'), people: Number(val('people')), recipientName: fd.get('recipientName'), message: fd.get('message'), fromName: fd.get('fromName'),
         delivery: val('delivery'), recipientEmail: fd.get('recipientEmail'), sendDate: val('when') === 'later' ? fd.get('sendDate') : undefined,
-        buyerName: fd.get('buyerName'), buyerEmail: fd.get('buyerEmail'), buyerPhone: fd.get('buyerPhone') || undefined, promo: promo?.code ?? (pIn.value.trim() || undefined), terms: fd.get('terms') === 'on' }) });
+        buyerName: fd.get('buyerName'), buyerEmail: fd.get('buyerEmail'), buyerPhone: fd.get('buyerPhone') || undefined, promo: promo?.code ?? (pIn.value.trim() || undefined), terms: fd.get('terms') === 'on', ab: lang === 'en' ? 'a' : undefined, src, vid }) });
       const j = await r.json();
       if (j.checkoutUrl) { location.href = j.checkoutUrl; return; }
       if (j.confirmUrl) { location.href = j.confirmUrl; return; }
@@ -231,9 +235,6 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
   });
   // Statistiche anonime (senza cookie): cosa fanno i visitatori sulla pagina. Vedi /api/ev e il backoffice.
   {
-    const vid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4);
-    const q = new URLSearchParams(location.search);
-    const src = q.has('fbclid') || /facebook|^fb|^ig|instagram|meta/i.test(q.get('utm_source') ?? '') ? 'meta' : 'other';
     const t0 = Date.now(); const seen = new Set<string>();
     const ev = (e: string, x?: string | number, once = true) => {
       const k = e + ':' + (x ?? ''); if (once && seen.has(k)) return; seen.add(k);
