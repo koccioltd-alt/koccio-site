@@ -68,7 +68,7 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
           <input id="g-rec" name="recipientName" maxlength="60" required />
           <label for="g-msg">{L.message}</label>
           <textarea id="g-msg" name="message" maxlength="300"></textarea>
-          <p class="cnt"><span data-count>0</span> / 300</p>
+          <p class="cnt"><span data-msg-count>0</span> / 300</p>
           <label for="g-from">{L.from}</label>
           <input id="g-from" name="fromName" maxlength="60" required placeholder={L.fromHint} />
         </div>
@@ -164,7 +164,7 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
     $('[data-pv-msg]').textContent = msg.value.trim() || L.pvMsg;
     $('[data-pv-from]').textContent = from.value.trim() ? `${L.pvFrom} ${from.value.trim()}` : '';
     $('[data-pv-meta]').textContent = `${t.dataset.name} · ${people === 1 ? L.g1 : L.g2}`;
-    $('[data-count]').textContent = String(msg.value.length);
+    $('[data-msg-count]').textContent = String(msg.value.length);
     const byEmail = val('delivery') === 'email';
     emailBox.hidden = !byEmail; recEmail.required = byEmail;
     dateBox.hidden = val('when') !== 'later'; sendDate.required = byEmail && val('when') === 'later';
