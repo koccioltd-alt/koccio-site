@@ -213,6 +213,24 @@
     });
     h += '<details style="margin-top:12px"><summary class="tl">Crea card fisiche</summary><form class="f" id="gbatch"><p class="sub" style="margin-top:10px">Codici senza acquisto online, per le card da vendere o regalare in sala. Nascono "da attivare": tocca Attiva quando consegni la card e da lì partono i ' + (s.giftMonths || 6) + ' mesi.</p><div class="g2"><div><label>Percorso</label><select name="tier">' + ((s.experiences[0] || {}).tiers || []).map(function (t) { return '<option value="' + t.id + '">' + esc(t.name_it) + '</option>'; }).join('') + '</select></div><div><label>Persone</label><select name="people"><option value="1">1</option><option value="2" selected>2</option></select></div></div><div class="g2"><div><label>Quante card</label><input name="count" type="number" min="1" max="50" value="10"></div><div><label>Lingua della card</label><select name="lang"><option value="en">English</option><option value="it">Italiano</option></select></div></div><label>Nota (facoltativa)</label><input name="note" maxlength="120" placeholder="es. Natale 2026"><p class="acts"><button class="cta" type="submit">Crea le card</button></p></form></details>';
     h += '<p class="acts"><a class="tl" href="/api/admin/gifts.csv" data-a="gcsv">Scarica tutti i regali (CSV) →</a></p></details>';
+    if (s.visits) (function (v) {
+      var LBL = { meta: 'Dagli annunci Meta', other: 'Altre visite' };
+      var tot = { visits: 0, s25: 0, s50: 0, s75: 0, s100: 0, clicked: 0, checkout: 0 };
+      v.rows.forEach(function (r) { for (var k in tot) tot[k] += r[k] || 0; });
+      function pc(n, d) { return d ? Math.round(n * 100 / d) + '%' : '–'; }
+      function line(t, n, d) { return '<div class="row sp" style="margin-top:8px"><span>' + t + '</span><span><b>' + n + '</b> <span class="sub">' + pc(n, d) + '</span></span></div><div class="bar"><i style="width:' + (d ? Math.round(n * 100 / d) : 0) + '%"></i></div>'; }
+      function block(r, title) {
+        return '<div style="margin-top:16px"><p class="pill">' + title + '</p>' + line('Visite', r.visits, r.visits) + line('Scorrono a metà pagina', r.s50, r.visits) + line('Arrivano in fondo', r.s100, r.visits) + line('Toccano il modulo', r.clicked, r.visits) + line('Cliccano Paga (modulo completo)', r.checkout, r.visits) + (r.avg_sec != null ? '<p class="sub" style="margin-top:8px">Tempo medio sulla pagina: ' + r.avg_sec + ' s</p>' : '') + '</div>';
+      }
+      var CL = { 'tier:maltese': 'Sceglie Local Maltese', 'tier:italian': 'Sceglie Italian', 'tier:premium': 'Sceglie Premium', 'people:1': '1 persona', 'people:2': '2 persone', 'delivery:email': 'Invio per email', 'delivery:print': 'Card da stampare', 'when:later': 'Invio programmato', 'promo_open': 'Apre il codice sconto', 'promo_apply': 'Applica il codice', 'pay_button': 'Clicca Paga', 'pay_incomplete': 'Clicca Paga ma manca qualcosa', 'terms:on': 'Accetta le condizioni', 'field:recipientName': 'Scrive il nome di chi riceve', 'field:message': 'Scrive il messaggio', 'field:fromName': 'Scrive da chi', 'field:recipientEmail': 'Scrive l\'email di chi riceve', 'field:buyerName': 'Scrive il suo nome', 'field:buyerEmail': 'Scrive la sua email', 'field:buyerPhone': 'Scrive il telefono', 'field:promo': 'Scrive un codice' };
+      h += '<details class="panel" open><summary><h2>Visite pagina regali</h2><p class="sub">Ultimi 7 giorni, senza cookie: ogni apertura della pagina conta come una visita.</p></summary>';
+      if (!tot.visits) h += '<p class="sub" style="margin-top:10px">Nessuna visita registrata ancora.</p>';
+      else {
+        h += '<div class="cols">' + block(tot, 'Tutte') + v.rows.map(function (r) { return block(r, LBL[r.src] || r.src); }).join('') + '</div>';
+        if (v.clicks.length) h += '<p class="pill" style="margin-top:16px">Cosa toccano</p>' + v.clicks.map(function (c) { return '<div class="row sp" style="padding:6px 0;border-top:1px solid var(--line)"><span>' + esc(CL[c.val] || c.val) + '</span><b>' + c.n + '</b></div>'; }).join('');
+      }
+      h += '</details>';
+    })(s.visits);
 
     h += '<p class="acts"><a class="tl" href="/api/admin/export.csv" data-a="export">Scarica tutte le prenotazioni (CSV) →</a></p>';
     h += '</div></div>';

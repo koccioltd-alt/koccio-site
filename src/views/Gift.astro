@@ -229,4 +229,37 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
     } catch { status.textContent = L.errors.generic; }
     btn.disabled = false;
   });
+  // Statistiche anonime (senza cookie): cosa fanno i visitatori sulla pagina. Vedi /api/ev e il backoffice.
+  {
+    const vid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4);
+    const q = new URLSearchParams(location.search);
+    const src = q.has('fbclid') || /facebook|^fb|^ig|instagram|meta/i.test(q.get('utm_source') ?? '') ? 'meta' : 'other';
+    const t0 = Date.now(); const seen = new Set<string>();
+    const ev = (e: string, x?: string | number, once = true) => {
+      const k = e + ':' + (x ?? ''); if (once && seen.has(k)) return; seen.add(k);
+      const body = JSON.stringify({ p: 'gift', v: vid, e, x, s: src });
+      try { if (!navigator.sendBeacon?.('/api/ev', new Blob([body], { type: 'text/plain' }))) fetch('/api/ev', { method: 'POST', body, keepalive: true }); } catch { /* niente */ }
+    };
+    ev('view');
+    const onScroll = () => {
+      const h = document.documentElement.scrollHeight - innerHeight; if (h <= 0) return;
+      const pct = (scrollY / h) * 100;
+      for (const t of [25, 50, 75, 100]) if (pct >= (t === 100 ? 97 : t)) ev('scroll', t);
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    form.addEventListener('change', (e) => {
+      const el = e.target as HTMLInputElement;
+      if (el.type === 'radio' && el.name) ev('click', el.name + ':' + el.value);
+      else if (el.name === 'people') ev('click', 'people:' + el.value);
+      else if (el.type === 'checkbox' && el.name) ev('click', el.name + ':' + (el.checked ? 'on' : 'off'));
+    });
+    form.addEventListener('focusin', (e) => { const el = e.target as HTMLInputElement; if (el.name && el.type !== 'radio' && el.type !== 'checkbox') ev('click', 'field:' + el.name); });
+    pOpen.addEventListener('click', () => ev('click', 'promo_open'));
+    pBtn.addEventListener('click', () => ev('click', 'promo_apply'));
+    btn.addEventListener('click', () => { ev('click', 'pay_button'); if (!form.checkValidity()) ev('click', 'pay_incomplete'); else ev('checkout'); });
+    let left = false;
+    const leave = () => { if (left) return; left = true; ev('leave', Math.min(3600, Math.round((Date.now() - t0) / 1000))); };
+    addEventListener('pagehide', leave);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leave(); });
+  }
 </script>
