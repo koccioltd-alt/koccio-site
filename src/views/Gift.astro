@@ -34,16 +34,17 @@ const title = en ? 'Give a Wine Tasting in Valletta | Koccio gift' : 'Regala una
 const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one or two guests, and send it by email or print it. They pick the date.' : 'Regala una degustazione da Koccio, La Valletta: scegli il percorso, una o due persone, e mandala via email o stampala. La data la sceglie chi la riceve.';
 ---
 <Base lang={lang} page="gift" title={title} description={desc}>
-  <section class="sec wash-r phead">
+  <section class="sec wash-r phead gh">
     <div class="wrap">
-      <p class="eb">{en ? 'Gift' : 'Regalo'} · {en ? 'from' : 'da'} €{e.price}</p>
-      <h1 class="h2">{en ? <>Give them an evening on the <em>steps.</em></> : <>Regala una sera sui <em>gradini.</em></>}</h1>
-      <p class="body" style="margin-top:24px;max-width:720px">{en
-        ? 'A wine tasting at our table in Valletta, with a starter, a main and a dessert. You choose the path and write the card; they choose the day, Monday to Friday at 12:00 or 18:00. The gift is valid for 6 months.'
-        : 'Una degustazione al nostro tavolo a La Valletta, con starter, main e dolce. Tu scegli il percorso e scrivi la card; chi la riceve sceglie il giorno, dal lunedì al venerdì alle 12:00 o alle 18:00. Il regalo vale 6 mesi.'}</p>
+      <h1 class="gh-t">{en ? <>Give a <em>Wine Tasting</em></> : <>Regala una <em>degustazione</em></>}</h1>
+      <p class="gh-p">{en ? <>From <b>€{e.price}</b> per person · starter, main and dessert · valid 6 months</> : <>Da <b>€{e.price}</b> a persona · starter, main e dolce · vale 6 mesi</>}</p>
     </div>
   </section>
-  <section class="sec" style="padding-top:24px">
+  <div class="gh-bar" data-ghbar hidden>
+    <div><b data-gh-total></b><small data-gh-sub></small></div>
+    <button type="button" class="cta" data-gh-buy>{en ? 'Buy' : 'Compra'} <span class="ar" aria-hidden="true">→</span></button>
+  </div>
+  <section class="sec" style="padding-top:8px">
     <div class="wrap two wt">
       <form class="form" data-gift data-lang={lang} data-i18n={JSON.stringify(L)} novalidate>
         <div class="step">
@@ -137,6 +138,21 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
     </div>
   </section>
 </Base>
+<style is:global>
+  .gh{padding-top:8px;padding-bottom:0}
+  .gh-t{font:400 clamp(38px,9vw,72px)/1 var(--serif);letter-spacing:-.01em}
+  .gh-t em{color:#e8c983}
+  .gh-p{margin-top:10px;font-size:16px;line-height:1.45;color:var(--soft)}
+  .gh-p b{color:var(--cream);font-weight:500}
+  .gh-bar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:14px;padding:10px 20px calc(10px + env(safe-area-inset-bottom));background:rgba(15,14,40,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+  .gh-bar>div{flex:1;min-width:0}
+  .gh-bar b{display:block;font:400 26px/1 var(--serif)}
+  .gh-bar small{display:block;margin-top:3px;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gh-bar .cta{min-height:50px;padding:0 26px;background:linear-gradient(180deg,#f3dc9a,#d9ad5c);color:#1d1406}
+  .gh-bar[hidden],.gh-bar.off{display:none}
+  @media (min-width:900px){.gh-bar{display:none}}
+  @media (max-width:899px){body:has(.gh-bar:not([hidden])) .ftr{padding-bottom:90px}body:has(.gh-bar:not([hidden])) .ckb{bottom:84px}}
+</style>
 <script>
   const form = document.querySelector<HTMLFormElement>('form[data-gift]')!;
   const L = JSON.parse(form.dataset.i18n!);
@@ -172,7 +188,13 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
     const byEmail = val('delivery') === 'email';
     emailBox.hidden = !byEmail; recEmail.required = byEmail;
     dateBox.hidden = val('when') !== 'later'; sendDate.required = byEmail && val('when') === 'later';
+    if (typeof syncBar === 'function') syncBar();
   }
+  // barra fissa (mobile): totale + Compra sempre visibili, sparisce quando il bottone vero è sullo schermo
+  const bar = $('[data-ghbar]'); bar.hidden = false;
+  const syncBar = () => { $('[data-gh-total]').innerHTML = total.innerHTML; const t = tierInputs.find((x) => x.checked)!; $('[data-gh-sub]').textContent = `${t.dataset.name} · ${Number(val('people')) === 1 ? L.g1 : L.g2}`; };
+  new IntersectionObserver(([e]) => bar.classList.toggle('off', e.isIntersecting)).observe(btn);
+  $('[data-gh-buy]').addEventListener('click', () => { const bad = [...form.querySelectorAll<HTMLInputElement>('input,textarea')].find((x) => !x.checkValidity()); if (bad) { bad.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => bad.focus({ preventScroll: true }), 400); } else btn.scrollIntoView({ block: 'center', behavior: 'smooth' }); (window as any).__ghEv?.('click', 'buy_bar'); });
   form.addEventListener('input', upd); form.addEventListener('change', upd);
   from.addEventListener('input', () => { fromTouched = true; });
   buyer.addEventListener('input', () => { if (!fromTouched) { from.value = buyer.value.trim().split(/\s+/)[0] ?? ''; upd(); } });
@@ -242,6 +264,7 @@ const desc = en ? 'Give a wine tasting at Koccio, Valletta: choose the path, one
       try { if (!navigator.sendBeacon?.('/api/ev', new Blob([body], { type: 'text/plain' }))) fetch('/api/ev', { method: 'POST', body, keepalive: true }); } catch { /* niente */ }
     };
     ev('view');
+    (window as any).__ghEv = ev;
     const onScroll = () => {
       const h = document.documentElement.scrollHeight - innerHeight; if (h <= 0) return;
       const pct = (scrollY / h) * 100;

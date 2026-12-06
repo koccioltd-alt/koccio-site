@@ -32,6 +32,9 @@ const desc = 'Give a Wine Tasting at Koccio, Valletta: choose the wines, one or 
         <p class="gg-pre">This Christmas, give a</p>
         <h1 class="gg-wt"><em>Wine Tasting</em></h1>
         <p class="gg-ex">The best gift is an experience.</p>
+        <p class="gg-pp">From <b>€{tiers[0].price}</b> per person · by email or to print</p>
+        <p class="gg-badge" data-promo-badge hidden></p>
+        <button type="button" class="cta gg-go" data-open>Buy a Wine Tasting <span class="ar" aria-hidden="true">→</span></button>
       </div>
       <button type="button" class="gg-env" data-env aria-label="Open the gift">
         <span class="e-back"></span>
@@ -41,12 +44,7 @@ const desc = 'Give a Wine Tasting at Koccio, Valletta: choose the wines, one or 
         <span class="e-flap"></span>
         <span class="e-seal"></span>
       </button>
-      <div class="gg-txt gg-txt2">
-        <p class="gg-pp">Gift card · from €{tiers[0].price} per person · by email or to print</p>
-        <p class="gg-badge" data-promo-badge hidden></p>
-        <button type="button" class="cta gg-go" data-open>Open your gift <span class="ar" aria-hidden="true">→</span></button>
-        <p class="gg-note">Starter, main and dessert with the wines · valid 6 months · they pick the day</p>
-      </div>
+      <p class="gg-note">Starter, main and dessert with the wines · valid 6 months · they pick the day</p>
     </section>
 
     <form class="gg-f" data-form novalidate hidden>
@@ -157,23 +155,24 @@ const desc = 'Give a Wine Tasting at Koccio, Valletta: choose the wines, one or 
   .gg[data-step="0"] .gg-top{justify-content:center}
 
   /* intro */
-  .gg-intro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px 0 10px}
+  .gg-intro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:0 0 10px}
   .gg-txt{transition:opacity .45s,transform .6s var(--e)}
   .gg-eb{font:500 12px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--mute)}
-  .gg-pre{margin-top:14px;font:500 clamp(24px,7vw,32px)/1.1 var(--serif)}
-  .gg-wt{margin-top:2px;font:italic 400 clamp(56px,17vw,84px)/1 var(--serif);color:#e8c983;letter-spacing:-.01em}
+  .gg-pre{margin-top:0;font:500 clamp(22px,6vw,30px)/1.1 var(--serif)}
+  .gg-wt{margin-top:2px;font:italic 400 clamp(50px,15vw,80px)/1 var(--serif);color:#e8c983;letter-spacing:-.01em}
   .gg-wt em{font-style:italic}
-  .gg-ex{margin-top:8px;font:italic 400 clamp(19px,5.4vw,24px)/1.25 var(--serif);color:var(--soft)}
-  .gg-pp{margin-top:22px;font:500 14px/1.4 var(--sans);letter-spacing:.02em;color:var(--cream)}
+  .gg-ex{margin-top:6px;font:italic 400 clamp(18px,5vw,22px)/1.25 var(--serif);color:var(--soft)}
+  .gg-pp{margin-top:14px;font:500 15px/1.4 var(--sans);letter-spacing:.02em;color:var(--cream)}
+  .gg-pp b{font:400 24px/1 var(--serif);color:#e8c983}
   .gg-badge{display:inline-block;margin-top:12px;padding:8px 14px;border-radius:999px;border:1px solid rgba(232,201,131,.55);color:#e8c983;font:500 12px/1.2 var(--sans);letter-spacing:.1em;text-transform:uppercase}
-  .gg-go{margin-top:22px;width:100%;max-width:340px;background:linear-gradient(180deg,#f3dc9a,#d9ad5c);color:#1d1406;box-shadow:0 16px 40px -18px rgba(232,201,131,.8)}
+  .gg-go{margin-top:14px;width:100%;max-width:340px;background:linear-gradient(180deg,#f3dc9a,#d9ad5c);color:#1d1406;box-shadow:0 16px 40px -18px rgba(232,201,131,.8)}
   .gg-go:hover{background:linear-gradient(180deg,#f7e6b4,#e2bb6d);color:#1d1406}
   .gg-note{margin-top:14px;font:400 13px/1.45 var(--sans);color:var(--mute)}
   .gg-intro.opening .gg-txt{opacity:0;transform:translateY(-10px)}
-  .gg-intro.opening .gg-txt2{transform:translateY(10px)}
+  .gg-intro.opening .gg-note{opacity:0}
 
   /* busta */
-  .gg-env{position:relative;display:block;width:min(82vw,340px);aspect-ratio:3/2;margin:26px auto 4px;padding:0;border:0;background:none;cursor:pointer;perspective:1100px;animation:ggFloat 5.5s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+  .gg-env{position:relative;display:block;width:min(66vw,280px);aspect-ratio:3/2;margin:22px auto 6px;padding:0;border:0;background:none;cursor:pointer;perspective:1100px;animation:ggFloat 5.5s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
   .gg-env>span{position:absolute;display:block}
   .e-back{inset:0;border-radius:7px;background:linear-gradient(160deg,#c99a4c,#9c6c27);box-shadow:0 40px 60px -28px rgba(0,0,0,.85),0 0 90px -18px rgba(232,201,131,.38)}
   .e-card{left:6%;right:6%;top:6%;height:86%;z-index:2;border-radius:4px;background:linear-gradient(180deg,#fbf7ee,#efe7d6);color:#1a1530;display:flex!important;flex-direction:column;align-items:center;padding-top:9%;transition:transform 1s var(--e) .85s}
