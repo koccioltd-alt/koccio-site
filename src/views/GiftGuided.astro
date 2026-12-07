@@ -29,7 +29,7 @@ const desc = 'Give a Wine Tasting at Koccio, Valletta: choose the wines, one or 
 
     <section class="gg-intro" data-intro>
       <div class="gg-txt">
-        <p class="gg-pre">This Christmas, give a</p>
+        <p class="gg-pre" data-after="Give someone a">This Christmas, give a</p>
         <h1 class="gg-wt"><em>Wine Tasting</em></h1>
         <p class="gg-ex">The best gift is an experience.</p>
         <p class="gg-pp">From <b>€{tiers[0].price}</b> per person · by email or to print</p>
@@ -81,7 +81,7 @@ const desc = 'Give a Wine Tasting at Koccio, Valletta: choose the wines, one or 
 
       <section class="gg-s" data-s="4" hidden>
         <h2>Write them a <em>few words</em></h2>
-        <div class="gg-chips">{chips.map((c) => <button type="button" data-chip>{c}</button>)}</div>
+        <div class="gg-chips">{chips.map((c, i) => <button type="button" data-chip data-after={i === 0 ? 'Cheers to you! Let’s raise a glass.' : undefined}>{c}</button>)}</div>
         <label for="gg-msg">Your message (optional)</label>
         <textarea id="gg-msg" name="message" maxlength="300" rows="3"></textarea>
         <p class="gg-cnt"><span data-msg-count>0</span> / 300</p>
@@ -135,6 +135,14 @@ const desc = 'Give a Wine Tasting at Koccio, Valletta: choose the wines, one or 
       </div>
     </form>
   </div>
+  <script is:inline>
+    // Dopo Natale (dal 26/12/2026, ora di Malta) i testi non parlano più di Natale: "regala un'esperienza", generico.
+    (function () {
+      var d = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Malta' }).format(new Date());
+      if (d < '2026-12-26' && !/[?&]after=1/.test(location.search)) return;
+      document.querySelectorAll('[data-after]').forEach(function (el) { el.textContent = el.getAttribute('data-after'); });
+    })();
+  </script>
 </Base>
 
 <style is:global>
