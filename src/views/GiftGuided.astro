@@ -304,7 +304,7 @@ const desc = 'Give a Wine Tasting at Koccio, Valletta: choose the wines, one or 
   const seen = new Set<string>(); const t0 = Date.now();
   const ev = (e: string, x?: string | number, once = true) => {
     const k = e + ':' + (x ?? ''); if (once && seen.has(k)) return; seen.add(k);
-    const body = JSON.stringify({ p: 'gift-b', v: vid, e, x, s: src });
+    const body = JSON.stringify({ p: 'gift-b', v: vid, e, x, s: src, o: e === 'view' ? (window as any).kSrc : undefined });
     try { if (!navigator.sendBeacon?.('/api/ev', new Blob([body], { type: 'text/plain' }))) fetch('/api/ev', { method: 'POST', body, keepalive: true }); } catch { /* niente */ }
   };
   ev('view');
@@ -433,7 +433,7 @@ const desc = 'Give a Wine Tasting at Koccio, Valletta: choose the wines, one or 
       const r = await fetch('/api/gift', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
         lang: 'en', tier: val('tier'), people: people(), recipientName: fd.get('recipientName'), message: fd.get('message'), fromName: fd.get('fromName'),
         delivery: val('delivery'), recipientEmail: fd.get('recipientEmail'), sendDate: val('when') === 'later' ? fd.get('sendDate') : undefined,
-        buyerName: fd.get('buyerName'), buyerEmail: fd.get('buyerEmail'), promo: promo?.code ?? (inp('promo').value.trim() || undefined), terms: true, ab: 'b', src, vid }) });
+        buyerName: fd.get('buyerName'), buyerEmail: fd.get('buyerEmail'), promo: promo?.code ?? (inp('promo').value.trim() || undefined), terms: true, ab: 'b', src, vid, o: (window as any).kSrc }) });
       const j = await r.json();
       if (j.checkoutUrl) { location.href = j.checkoutUrl; return; }
       if (j.confirmUrl) { location.href = j.confirmUrl; return; }

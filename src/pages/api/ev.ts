@@ -16,7 +16,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   try {
     await ensureVisits(db);
     const ts = new Date().toISOString(), day = maltaNow().date;
-    await db.batch(evs.map((e) => db.prepare('INSERT INTO page_events (ts, day, page, vid, ev, val, src) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(ts, day, e.page, e.vid, e.ev, e.val, e.src)));
+    await db.batch(evs.map((e) => db.prepare('INSERT INTO page_events (ts, day, page, vid, ev, val, src, ch, land) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(ts, day, e.page, e.vid, e.ev, e.val, e.src, e.ch, e.land)));
   } catch { /* le statistiche non devono mai rompere il sito */ }
   return new Response(null, { status: 204 });
 };
