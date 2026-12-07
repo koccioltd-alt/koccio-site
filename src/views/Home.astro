@@ -9,6 +9,8 @@ const en = lang === 'en';
 const title = en ? 'Koccio Valletta · Italian bistro and wine tasting on Triq Santa Lucija' : 'Koccio La Valletta · Bistrot italiano e degustazioni in Triq Santa Lucija';
 const desc = en ? 'Koccio is an Italian bistro on the steps of Triq Santa Lucija, Valletta. Wine tasting, lunch and dinner. Book online.' : 'Koccio è un bistrot italiano sui gradini di Triq Santa Lucija, La Valletta. Degustazione di vini, pranzo e cena. Prenota online.';
 const anchor = en ? 'experiences' : 'esperienze';
+// Wine Notes: serate su un sito a parte (winenotes.kocciovalletta.com). utm per capire da dove arrivano le prenotazioni.
+const wn = 'https://winenotes.kocciovalletta.com/?utm_source=site&utm_medium=home_card';
 ---
 <Base lang={lang} page="home" title={title} description={desc} overlay>
   <!-- Hero a tutto schermo: foto subito, poi il video (desktop o mobile). Montaggio senza scene natalizie. -->
@@ -50,10 +52,22 @@ const anchor = en ? 'experiences' : 'esperienze';
               <p class="body">{e.intro[lang]}</p>
               <p class="price">{(e as any).tiers ? <small style="display:inline;margin-right:8px">{en ? 'from' : 'da'}</small> : null}€{e.price}<small>{s.perPerson}</small></p>
               <a class="cta" href={e.path[lang]}>{s.book} <span class="ar" aria-hidden="true">→</span></a>
-              <a class="tl" href={routes.gift[lang]} style="align-self:flex-start">{en ? 'Give it as a gift' : 'Regalala'} <span aria-hidden="true">→</span></a>
+              <a class="tl" href={`${routes.gift[lang]}?utm_source=site&utm_medium=home_card`} style="align-self:flex-start">{en ? 'Give it as a gift' : 'Regalala'} <span aria-hidden="true">→</span></a>
             </div>
           </article>
         ))}
+        <article class="card">
+          <div class="ph"><img src="https://winenotes.kocciovalletta.com/assets/media/reel-plate.jpg" alt="" loading="lazy" style="object-position:50% 70%" /></div>
+          <div class="cb">
+            <p class="eb">{en ? 'Evening event · 12 seats' : 'Serata evento · 12 posti'}</p>
+            <h3 class="h3">Wine Notes</h3>
+            <p class="body">{en
+              ? 'Our wine tasting evening: three boutique Italian wines, three paired plates and a live cello on the steps of Santa Lucija. Everything included.'
+              : 'La nostra serata di degustazione: tre vini italiani di piccole cantine, tre piatti in abbinamento e un violoncello dal vivo sui gradini di Santa Lucija. Tutto incluso.'}</p>
+            <p class="price">€70<small>{s.perPerson}</small></p>
+            <a class="cta" href={wn} rel="noopener">{en ? 'See the dates' : 'Vedi le date'} <span class="ar" aria-hidden="true">→</span></a>
+          </div>
+        </article>
         <article class="card">
           <div class="ph"><img src="/assets/img/plates.jpg" alt="" loading="lazy" /></div>
           <div class="cb">

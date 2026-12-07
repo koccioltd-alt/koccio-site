@@ -90,7 +90,8 @@ const href = (k: RouteKey | 'exp') => k === 'exp' ? r('home') + (lang === 'en' ?
       <div class="top"><img src="/assets/koccio_light.svg" alt="Koccio Valletta" width="44" height="30" loading="lazy" /><p>Koccio Limited · {site.street}, {site.city}, Malta · {s.closedSunday}</p></div>
       <ul class="fl">
         <li><a href={r('privacy')}>Privacy</a></li>
-        <li><a href={r('gift')}>{lang === 'en' ? 'Give a wine tasting' : 'Regala una degustazione'}</a></li>
+        <li><a href="https://winenotes.kocciovalletta.com/?utm_source=site&utm_medium=footer" rel="noopener">Wine Notes</a></li>
+        <li><a href={`${r('gift')}?utm_source=site&utm_medium=footer`}>{lang === 'en' ? 'Give a wine tasting' : 'Regala una degustazione'}</a></li>
         <li><a href={r('terms')}>{lang === 'en' ? 'Booking terms' : 'Condizioni di prenotazione'}</a></li>
         <li><a href={r('giftTerms')}>{lang === 'en' ? 'Gift terms' : 'Condizioni del regalo'}</a></li>
         <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
