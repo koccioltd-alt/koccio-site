@@ -4,6 +4,7 @@ import { json, envOf } from '../../../lib/http';
 import { notifyStaffNew, sendOnce, type MailEnv } from '../../../lib/mail';
 import { activateGift, type GiftEnv } from '../../../lib/gift';
 import { sendGiftMails } from '../../../lib/giftmail';
+import { sendPurchase } from '../../../lib/meta';
 export const prerender = false;
 
 // Webhook Stripe: prenotazioni e regali. Conferma su checkout.session.completed, libera i posti su checkout.session.expired. Idempotente.
@@ -22,7 +23,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (giftId) {
     if (ev.type === 'checkout.session.completed' && s.payment_status === 'paid') {
       const g = await activateGift(env as GiftEnv, giftId, s.payment_intent ?? null);
-      if (g) await sendGiftMails(env as MailEnv, g);
+      if (g) {
+        await sendGiftMails(env as MailEnv, g);
+        await sendPurchase(env as any, s, { eventId: 'gift-' + giftId, contentName: 'Wine tasting gift card', contentId: (g as any).tier });
+      }
     } else if (ev.type === 'checkout.session.expired') {
       await env.DB.prepare("DELETE FROM gift_codes WHERE id = ? AND status = 'pending'").bind(giftId).run();
     }
@@ -34,7 +38,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // Se il blocco era già scaduto ma Stripe ha incassato, la prenotazione vale comunque: lo staff la vede in /admin
     await env.DB.prepare("UPDATE bookings SET status = 'paid', expires_at = NULL, stripe_payment_intent = ? WHERE id = ? AND status IN ('hold','expired')").bind(s.payment_intent ?? null, id).run();
     const b = await env.DB.prepare("SELECT * FROM bookings WHERE id = ? AND status = 'paid'").bind(id).first<any>();
-    if (b) { await sendOnce(env as MailEnv, 'confirmation', b); await notifyStaffNew(env as any, b); } // idempotente: Stripe può ripetere l'evento
+    if (b) { await sendOnce(env as MailEnv, 'confirmation', b); await notifyStaffNew(env as any, b); await sendPurchase(env as any, s, { eventId: 'booking-' + id, contentName: 'Wine tasting', contentId: b.experience_id }); } // idempotente: Stripe può ripetere l'evento
   } else if (ev.type === 'checkout.session.expired') {
     await env.DB.prepare("UPDATE bookings SET status = 'expired' WHERE id = ? AND status = 'hold'").bind(id).run();
   }

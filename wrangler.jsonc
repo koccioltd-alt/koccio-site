@@ -13,7 +13,8 @@
     "SITE_URL": "https://www.kocciovalletta.com",
     "ADMIN_EMAILS": "koccioltd@gmail.com",
     "HOLD_MINUTES": "30",
-    "GIFT_MONTHS": "6"
+    "GIFT_MONTHS": "6",
+    "META_PIXEL_ID": "350199290858361"
   }
-  // Segreti (wrangler secret put): STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, ADMIN_KEY (solo se non si usa Cloudflare Access)
+  // Segreti (wrangler secret put): STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, ADMIN_KEY (solo se non si usa Cloudflare Access), META_CAPI_TOKEN (Conversions API di Meta)
 }

@@ -1,7 +1,8 @@
 // Stripe Checkout via API REST (nessun SDK, gira nel Worker)
 import type { Env, Experience } from './booking';
+import { metaStripeFields } from './meta';
 
-export async function createCheckout(env: Env, exp: Experience, booking: { id: string; date: string; time: string; people: number; email: string; lang: string; unitCents: number; tierName?: string }, expiresAt: string) {
+export async function createCheckout(env: Env, exp: Experience, booking: { id: string; date: string; time: string; people: number; email: string; lang: string; unitCents: number; tierName?: string }, expiresAt: string, meta: Record<string, string> | null = null) {
   const site = env.SITE_URL ?? 'http://localhost:4321';
   const it = booking.lang === 'it';
   const name = (it ? exp.name_it : exp.name_en) + (booking.tierName ? ` ${booking.tierName}` : '') + ` · ${booking.date} ${booking.time}`;
@@ -19,6 +20,7 @@ export async function createCheckout(env: Env, exp: Experience, booking: { id: s
     locale: it ? 'it' : 'en',
     success_url: `${site}${it ? '/it' : ''}/booking-confirmed?b=${booking.id}`,
     cancel_url: `${site}${it ? '/it/degustazione-vini' : '/wine-tasting'}`,
+    ...metaStripeFields(meta),
   });
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST', headers: { Authorization: `Bearer ${(env.STRIPE_SECRET_KEY ?? "").trim()}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: f,
@@ -46,7 +48,7 @@ export async function refund(env: Env, paymentIntent: string) {
 }
 
 /** Checkout di un regalo: una riga "Gift · Italian wine tasting for 2". I dati del regalo stanno nel D1, in Stripe va solo l'id. */
-export async function createGiftCheckout(env: Env, g: { id: string; token: string; lang: string; email: string; amountCents: number; tierName: string; people: number; promo?: { code: string; pct: number } | null; back?: string }) {
+export async function createGiftCheckout(env: Env, g: { id: string; token: string; lang: string; email: string; amountCents: number; tierName: string; people: number; promo?: { code: string; pct: number } | null; back?: string }, meta: Record<string, string> | null = null) {
   const site = env.SITE_URL ?? 'http://localhost:4321';
   const it = g.lang === 'it';
   const f = new URLSearchParams({
@@ -63,6 +65,7 @@ export async function createGiftCheckout(env: Env, g: { id: string; token: strin
     locale: it ? 'it' : 'en',
     success_url: `${site}${it ? '/it/regalo-card' : '/gift-card'}?g=${g.id}&t=${g.token}&new=1`,
     cancel_url: `${site}${g.back ?? (it ? '/it/regala' : '/gift')}`, // chi torna indietro dalla pagina guidata ritrova quella
+    ...metaStripeFields(meta),
   });
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST', headers: { Authorization: `Bearer ${(env.STRIPE_SECRET_KEY ?? "").trim()}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: f,

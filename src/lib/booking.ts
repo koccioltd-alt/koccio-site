@@ -4,6 +4,7 @@ export interface Env {
   DB: D1Database;
   SITE_URL?: string; ADMIN_EMAILS?: string; ADMIN_KEY?: string; TRUST_ACCESS?: string; HOLD_MINUTES?: string;
   STRIPE_SECRET_KEY?: string; STRIPE_WEBHOOK_SECRET?: string; DEV_AUTOCONFIRM?: string;
+  META_PIXEL_ID?: string; META_CAPI_TOKEN?: string; META_TEST_EVENT_CODE?: string;
 }
 export interface Experience {
   id: string; name_en: string; name_it: string; price_cents: number; capacity: number;
