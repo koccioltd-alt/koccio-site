@@ -11,14 +11,10 @@ export function fromMeta(q: URLSearchParams) {
   return q.has('fbclid') || /facebook|^fb|^ig|instagram|meta/i.test(q.get('utm_source') ?? '');
 }
 
-export async function giftVariant(request: Request, url: URL): Promise<'a' | 'b' | null> {
-  const forced = url.searchParams.get('v');
-  if (forced === 'a' || forced === 'b') return forced; // anteprima: /gift?v=b
-  if (!fromMeta(url.searchParams)) return null;
-  const ip = request.headers.get('cf-connecting-ip') ?? '';
-  const ua = request.headers.get('user-agent') ?? '';
-  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${SALT}|${ip}|${ua}`)));
-  return h[0] % 2 === 0 ? 'a' : 'b';
+// 7/12/2026: test A/B chiuso su richiesta di Giovanni, /gift mostra a tutti la pagina con la busta (B).
+// ?v=a resta per rivedere la pagina vecchia.
+export async function giftVariant(_request: Request, url: URL): Promise<'a' | 'b' | null> {
+  return url.searchParams.get('v') === 'a' ? 'a' : 'b';
 }
 
 /** Risposta per GET /gift: la pagina statica della variante, mai in cache (cambia da visitatore a visitatore). */
