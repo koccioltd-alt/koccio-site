@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { availability, getExperience, getTiers, holdSeats, DATE_RE, TIME_RE } from '../../lib/booking';
 import { createCheckout } from '../../lib/stripe';
+import { metaCtx } from '../../lib/meta';
 import { json, envOf } from '../../lib/http';
 import { notifyStaffNew, sendOnce, type MailEnv } from '../../lib/mail';
 import { allowAttempt, findByCode, giftState, normalizeCode, redeemGift, type Gift } from '../../lib/gift';
@@ -57,7 +58,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   if (env.STRIPE_SECRET_KEY) {
     try {
-      const s = await createCheckout(env, exp, { id: hold.id, date: b.date, time: b.time, people, email: b.email, lang, unitCents: tier?.price_cents ?? exp.price_cents, tierName: tier ? (lang === 'it' ? tier.name_it : tier.name_en) : undefined }, hold.expires);
+      const s = await createCheckout(env, exp, { id: hold.id, date: b.date, time: b.time, people, email: b.email, lang, unitCents: tier?.price_cents ?? exp.price_cents, tierName: tier ? (lang === 'it' ? tier.name_it : tier.name_en) : undefined }, hold.expires, metaCtx(request));
       await env.DB.prepare('UPDATE bookings SET stripe_session = ? WHERE id = ?').bind(s.id, hold.id).run();
       return json({ ok: true, booking: hold.id, checkoutUrl: s.url });
     } catch (e: any) {

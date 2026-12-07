@@ -6,6 +6,7 @@ import { createGiftCheckout } from '../../../lib/stripe';
 import { json, envOf } from '../../../lib/http';
 import type { MailEnv } from '../../../lib/mail';
 import { recordGiftAb } from '../../../lib/visits';
+import { metaCtx } from '../../../lib/meta';
 export const prerender = false;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -72,7 +73,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   if (env.STRIPE_SECRET_KEY) {
     try {
-      const s = await createGiftCheckout(env, { id, token, lang, email: buyerEmail, amountCents: amount, tierName: lang === 'it' ? tier.name_it : tier.name_en, people, promo, back: b.ab === 'b' ? '/gift?v=b' : undefined });
+      const s = await createGiftCheckout(env, { id, token, lang, email: buyerEmail, amountCents: amount, tierName: lang === 'it' ? tier.name_it : tier.name_en, people, promo, back: b.ab === 'b' ? '/gift?v=b' : undefined }, metaCtx(request));
       await env.DB.prepare('UPDATE gift_codes SET stripe_session = ? WHERE id = ?').bind(s.id, id).run();
       return json({ ok: true, checkoutUrl: s.url });
     } catch (e: any) {
