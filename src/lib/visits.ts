@@ -21,7 +21,17 @@ export function cleanEvent(b: any) {
   if (!page || !vid || !ev) return null;
   const val = typeof b.x === 'string' || typeof b.x === 'number' ? String(b.x).replace(/[^\w:.\-]/g, '').slice(0, 40) : null;
   const src = b.s === 'meta' ? 'meta' : 'other';
-  return { page, vid, ev, val, src };
+  const { ch, land } = cleanOrigin(b);
+  return { page, vid, ev, val, src, ch: ev === 'view' ? ch : null, land: ev === 'view' ? land : null };
+}
+
+/** Provenienza della visita (window.kSrc nel browser): canale, pagina di ingresso, dispositivo. */
+export function cleanOrigin(b: any) {
+  const o = b?.o && typeof b.o === 'object' ? b.o : null;
+  const c = typeof o?.c === 'string' ? o.c.toLowerCase().replace(/[^a-z0-9:./_-]/g, '').slice(0, 60) : '';
+  const d = o?.d === 'mob' || o?.d === 'desk' ? o.d : '';
+  const l = typeof o?.l === 'string' ? o.l.replace(/[^\w/.-]/g, '').slice(0, 80) : '';
+  return { ch: c ? (d ? c + '|' + d : c) : null, land: l || null };
 }
 
 /** Riepilogo degli ultimi `days` giorni (date di Malta), per fonte. */
@@ -50,12 +60,12 @@ export const AB_PAGES = { a: 'gift', b: 'gift-b' } as const;
 
 /** Salva quale pagina ha generato un acquisto (mai bloccante). */
 export async function recordGiftAb(db: D1Database, giftId: string, b: any) {
-  const variant = b?.ab === 'a' || b?.ab === 'b' ? b.ab : null;
-  if (!variant) return;
+  const variant = b?.ab === 'a' || b?.ab === 'b' ? b.ab : 'it';
+  const { ch, land } = cleanOrigin(b);
   const vid = typeof b?.vid === 'string' && /^[a-z0-9]{8,24}$/.test(b.vid) ? b.vid : null;
   try {
     await ensureVisits(db);
-    await db.prepare('INSERT OR IGNORE INTO gift_ab (gift_id, variant, src, vid, ts) VALUES (?, ?, ?, ?, ?)').bind(giftId, variant, b?.src === 'meta' ? 'meta' : 'other', vid, new Date().toISOString()).run();
+    await db.prepare('INSERT OR IGNORE INTO gift_ab (gift_id, variant, src, vid, ts, ch, land) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(giftId, variant, b?.src === 'meta' ? 'meta' : 'other', vid, new Date().toISOString(), ch, land).run();
   } catch { /* le statistiche non devono mai rompere l'acquisto */ }
 }
 

@@ -31,6 +31,26 @@ const href = (k: RouteKey | 'exp') => k === 'exp' ? r('home') + (lang === 'en' ?
 <head>
   <meta charset="utf-8" />
   <script is:inline>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("mo")</script>
+  <script is:inline>
+    /* Provenienza della visita (prima pagina della scheda), senza cookie: canale + pagina di ingresso, letti da window.kSrc. */
+    (function () { try {
+      var K = 'k_src', v = JSON.parse(sessionStorage.getItem(K) || 'null');
+      if (!v) {
+        var q = new URLSearchParams(location.search), r = '', h = location.hostname.replace(/^www\./, ''), c;
+        try { r = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; } catch (e) {}
+        var us = q.get('utm_source'), um = q.get('utm_medium'), uc = q.get('utm_campaign');
+        if (us) c = 'utm:' + us + (um ? '/' + um : '') + (uc ? '/' + uc : '');
+        else if (q.has('gclid')) c = 'google-ads';
+        else if (q.has('fbclid')) c = 'fbclid' + (r ? ':' + r : '');
+        else if (r && r !== h) c = 'ref:' + r;
+        else if (r === h) c = 'internal';
+        else c = 'direct';
+        v = { c: c.toLowerCase().replace(/[^a-z0-9:./_-]/g, '').slice(0, 60), l: location.pathname.slice(0, 80), d: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'mob' : 'desk' };
+        sessionStorage.setItem(K, JSON.stringify(v));
+      }
+      window.kSrc = v;
+    } catch (e) { window.kSrc = null; } })();
+  </script>
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>{title}</title>
   <meta name="description" content={description} />
