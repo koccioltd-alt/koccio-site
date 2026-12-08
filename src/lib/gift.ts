@@ -112,8 +112,10 @@ export function giftView(g: Gift) {
  * Codici sconto sull'acquisto dei regali (non sul riscatto). Valgono fino alla fine del giorno indicato, ora di Malta.
  * Il valore del regalo non cambia: cambia solo quanto si paga (value_cents = pagato, per ricevuta, IVA e rimborsi).
  */
-export const GIFT_PROMOS: { code: string; pct: number; until: string }[] = [
+export const GIFT_PROMOS: { code: string; pct: number; until: string; maxUses?: number }[] = [
   { code: 'XMAS10', pct: 10, until: '2026-12-10' },   // lancio regalo di Natale: prima settimana (3–10/12/2026)
+  { code: 'DEBORAH20', pct: 20, until: '2026-12-24', maxUses: 1 }, // Deborah Briffa (influencer), per i suoi regali
+  { code: 'DEBORAH10', pct: 10, until: '2026-12-14' },             // follower di Deborah Briffa, usi illimitati
 ];
 export function findPromo(raw: unknown, now = new Date()) {
   if (typeof raw !== 'string') return null;
@@ -121,5 +123,12 @@ export function findPromo(raw: unknown, now = new Date()) {
   const p = GIFT_PROMOS.find((x) => x.code === code);
   if (!p) return null;
   return now < maltaToUtc(p.until, '23:59') ? { code: p.code, pct: p.pct } : { code: p.code, pct: 0, expired: true as const };
+}
+/** true se il codice ha un limite di usi e i regali pagati con quel codice l'hanno già raggiunto */
+export async function promoUsedUp(db: D1Database, code: string) {
+  const max = GIFT_PROMOS.find((x) => x.code === code)?.maxUses;
+  if (!max) return false;
+  const r = await db.prepare("SELECT COUNT(*) AS n FROM gift_codes WHERE note LIKE ? AND status != 'pending'").bind(`promo ${code} %`).first<{ n: number }>();
+  return (r?.n ?? 0) >= max;
 }
 export const discounted = (cents: number, pct: number) => Math.round((cents * (100 - pct)) / 100);
