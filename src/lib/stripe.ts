@@ -17,6 +17,7 @@ export async function createCheckout(env: Env, exp: Experience, booking: { id: s
     'line_items[0][price_data][unit_amount]': String(booking.unitCents),
     'line_items[0][price_data][product_data][name]': name,
     expires_at: String(Math.max(Math.floor(new Date(expiresAt).getTime() / 1000), Math.floor(Date.now() / 1000) + 30 * 60 + 5)),
+    allow_promotion_codes: 'true', // campo "Aggiungi codice promozionale" di Stripe (es. DEBORAH20, DEBORAH10)
     locale: it ? 'it' : 'en',
     success_url: `${site}${it ? '/it' : ''}/booking-confirmed?b=${booking.id}`,
     cancel_url: `${site}${it ? '/it/degustazione-vini' : '/wine-tasting'}`,
