@@ -4,7 +4,7 @@ import { createCheckout } from '../../lib/stripe';
 import { metaCtx } from '../../lib/meta';
 import { json, envOf } from '../../lib/http';
 import { notifyStaffNew, sendOnce, type MailEnv } from '../../lib/mail';
-import { allowAttempt, findByCode, giftState, normalizeCode, redeemGift, type Gift } from '../../lib/gift';
+import { allowAttempt, discounted, findByCode, findPromo, giftState, normalizeCode, redeemGift, type Gift } from '../../lib/gift';
 export const prerender = false;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -31,6 +31,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (state !== 'ok') return json({ error: 'gift_' + (state === 'void' ? 'not_found' : state), at: state === 'used' ? gift!.redeemed_at : state === 'expired' ? gift!.expires_at : undefined }, 409);
     if (people > gift!.people) return json({ error: 'gift_too_many_people', people: gift!.people }, 409);
   }
+  // Codice sconto (es. DEBORAH10): riduce il prezzo a persona della prenotazione pagata
+  let promo: { code: string; pct: number } | null = null;
+  if (!gift && typeof b.promo === 'string' && b.promo.trim()) {
+    const p = findPromo(b.promo, new Date(), 'booking');
+    if (!p || 'expired' in p) return json({ error: p ? 'promo_expired' : 'promo_not_found' }, 400);
+    promo = p;
+  }
   const tiers = await getTiers(env.DB, exp.id, !!gift); // un regalo vale anche se nel frattempo il percorso è stato tolto dalla vendita
   const tier = tiers.length ? tiers.find((t) => t.id === (gift ? gift.tier : b.tier)) : undefined;
   if (tiers.length && !tier) return json({ error: 'pick_tier' }, 400);
@@ -53,12 +60,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
     await notifyStaffNew(env as any, row);
     return json({ ok: true, booking: seat.id, gift: true, confirmUrl: `${lang === 'it' ? '/it' : ''}/booking-confirmed?b=${seat.id}&gift=1` });
   }
-  const hold = await holdSeats(env.DB, exp, { ...contact, unitCents: tier?.price_cents }, Number(env.HOLD_MINUTES ?? 30));
+  const unitCents = discounted(tier?.price_cents ?? exp.price_cents, promo?.pct ?? 0);
+  const hold = await holdSeats(env.DB, exp, { ...contact, unitCents, note: promo ? `promo ${promo.code} -${promo.pct}%` : undefined }, Number(env.HOLD_MINUTES ?? 30));
   if (!hold) return json({ error: 'not_enough_seats' }, 409);
 
   if (env.STRIPE_SECRET_KEY) {
     try {
-      const s = await createCheckout(env, exp, { id: hold.id, date: b.date, time: b.time, people, email: b.email, lang, unitCents: tier?.price_cents ?? exp.price_cents, tierName: tier ? (lang === 'it' ? tier.name_it : tier.name_en) : undefined }, hold.expires, metaCtx(request));
+      const s = await createCheckout(env, exp, { id: hold.id, date: b.date, time: b.time, people, email: b.email, lang, unitCents, tierName: tier ? (lang === 'it' ? tier.name_it : tier.name_en) : undefined, promo }, hold.expires, metaCtx(request));
       await env.DB.prepare('UPDATE bookings SET stripe_session = ? WHERE id = ?').bind(s.id, hold.id).run();
       return json({ ok: true, booking: hold.id, checkoutUrl: s.url });
     } catch (e: any) {

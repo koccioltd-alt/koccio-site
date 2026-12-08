@@ -2,10 +2,10 @@
 import type { Env, Experience } from './booking';
 import { metaStripeFields } from './meta';
 
-export async function createCheckout(env: Env, exp: Experience, booking: { id: string; date: string; time: string; people: number; email: string; lang: string; unitCents: number; tierName?: string }, expiresAt: string, meta: Record<string, string> | null = null) {
+export async function createCheckout(env: Env, exp: Experience, booking: { id: string; date: string; time: string; people: number; email: string; lang: string; unitCents: number; tierName?: string; promo?: { code: string; pct: number } | null }, expiresAt: string, meta: Record<string, string> | null = null) {
   const site = env.SITE_URL ?? 'http://localhost:4321';
   const it = booking.lang === 'it';
-  const name = (it ? exp.name_it : exp.name_en) + (booking.tierName ? ` ${booking.tierName}` : '') + ` · ${booking.date} ${booking.time}`;
+  const name = (it ? exp.name_it : exp.name_en) + (booking.tierName ? ` ${booking.tierName}` : '') + ` · ${booking.date} ${booking.time}` + (booking.promo ? ` (${booking.promo.code} −${booking.promo.pct}%)` : '');
   const f = new URLSearchParams({
     mode: 'payment',
     'payment_method_types[0]': 'card', // carta + Apple Pay / Google Pay; niente metodi lenti

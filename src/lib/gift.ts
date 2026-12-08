@@ -109,16 +109,20 @@ export function giftView(g: Gift) {
 }
 
 /**
- * Codici sconto sull'acquisto dei regali (non sul riscatto). Valgono fino alla fine del giorno indicato, ora di Malta.
- * Il valore del regalo non cambia: cambia solo quanto si paga (value_cents = pagato, per ricevuta, IVA e rimborsi).
+ * Codici sconto. Valgono fino alla fine del giorno indicato, ora di Malta.
+ * `on`: dove valgono. 'gift' = acquisto dei regali (non il riscatto); 'booking' = prenotazione pagata del wine tasting.
+ * Sul regalo il valore non cambia: cambia solo quanto si paga (value_cents = pagato, per ricevuta, IVA e rimborsi).
  */
-export const GIFT_PROMOS: { code: string; pct: number; until: string }[] = [
-  { code: 'XMAS10', pct: 10, until: '2026-12-10' },   // lancio regalo di Natale: prima settimana (3–10/12/2026)
+type PromoScope = 'gift' | 'booking';
+export const GIFT_PROMOS: { code: string; pct: number; until: string; on: PromoScope[] }[] = [
+  { code: 'XMAS10', pct: 10, until: '2026-12-10', on: ['gift'] },                 // lancio regalo di Natale: prima settimana (3–10/12/2026)
+  { code: 'DEBORAH10', pct: 10, until: '2026-12-14', on: ['gift', 'booking'] },   // follower di Deborah Briffa (8/12/2026)
+  { code: 'DEBORAH20', pct: 20, until: '2026-12-24', on: ['gift', 'booking'] },   // Deborah Briffa (8/12/2026)
 ];
-export function findPromo(raw: unknown, now = new Date()) {
+export function findPromo(raw: unknown, now = new Date(), scope: PromoScope = 'gift') {
   if (typeof raw !== 'string') return null;
   const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const p = GIFT_PROMOS.find((x) => x.code === code);
+  const p = GIFT_PROMOS.find((x) => x.code === code && x.on.includes(scope));
   if (!p) return null;
   return now < maltaToUtc(p.until, '23:59') ? { code: p.code, pct: p.pct } : { code: p.code, pct: 0, expired: true as const };
 }
