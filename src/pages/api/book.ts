@@ -23,7 +23,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   // Percorso: obbligatorio se l'esperienza ne ha (es. Maltese / Italiano / Premium)
   // Codice regalo: decide lui percorso e numero massimo di persone, e la prenotazione costa 0
   let gift: Gift | null = null;
-  // Codice gratuito (pct 100, es. DEBORAGIVEAWAY2): prenotazione confermata a 0 €, senza Stripe
+  // Codice gratuito (pct 100, es. DEBGIVEAWAY2): prenotazione confermata a 0 €, senza Stripe
   const free = typeof b.giftCode === 'string' && !normalizeCode(b.giftCode) ? findPromo(b.giftCode, new Date(), 'booking') : null;
   if (free && !('expired' in free) && free.pct === 100) {
     if (people > (free.people ?? 10)) return json({ error: 'gift_too_many_people', people: free.people }, 409);
