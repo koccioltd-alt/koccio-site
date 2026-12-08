@@ -4,7 +4,7 @@ import { createCheckout } from '../../lib/stripe';
 import { metaCtx } from '../../lib/meta';
 import { json, envOf } from '../../lib/http';
 import { notifyStaffNew, sendOnce, type MailEnv } from '../../lib/mail';
-import { allowAttempt, discounted, findByCode, findPromo, giftState, normalizeCode, redeemGift, type Gift } from '../../lib/gift';
+import { allowAttempt, discounted, findByCode, findPromo, giftState, normalizeCode, promoUses, redeemGift, type Gift } from '../../lib/gift';
 export const prerender = false;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -23,6 +23,28 @@ export const POST: APIRoute = async ({ request, locals }) => {
   // Percorso: obbligatorio se l'esperienza ne ha (es. Maltese / Italiano / Premium)
   // Codice regalo: decide lui percorso e numero massimo di persone, e la prenotazione costa 0
   let gift: Gift | null = null;
+  // Codice gratuito (pct 100, es. DEBORAGIVEAWAY2): prenotazione confermata a 0 €, senza Stripe
+  const free = typeof b.giftCode === 'string' && !normalizeCode(b.giftCode) ? findPromo(b.giftCode, new Date(), 'booking') : null;
+  if (free && !('expired' in free) && free.pct === 100) {
+    if (people > (free.people ?? 10)) return json({ error: 'gift_too_many_people', people: free.people }, 409);
+    if (free.maxUses && (await promoUses(env.DB, free.code)) >= free.maxUses) return json({ error: 'gift_used' }, 409);
+    const tier = free.tier ? (await getTiers(env.DB, exp.id, true)).find((t) => t.id === free.tier) : undefined;
+    const day = await availability(env.DB, exp, b.date);
+    const slot = day.slots.find((s) => s.time === b.time);
+    if (!day.open || !slot || slot.closed) return json({ error: 'slot_closed', reason: day.reason }, 409);
+    const lang = b.lang === 'it' ? 'it' : 'en';
+    const seat = await holdSeats(env.DB, exp, { date: b.date, time: b.time, people, name: b.name.trim(), email: b.email.trim(), phone: typeof b.phone === 'string' ? b.phone.slice(0, 30) : undefined, lang, newsletter: b.newsletter === true, tier: tier?.id, unitCents: 0, status: 'paid', source: 'promo', note: `promo ${free.code} -100%` }, 0);
+    if (!seat) return json({ error: 'not_enough_seats' }, 409);
+    if (free.maxUses && (await promoUses(env.DB, free.code)) > free.maxUses) { // due persone insieme: passa solo la prima
+      await env.DB.prepare("UPDATE bookings SET status = 'expired' WHERE id = ?").bind(seat.id).run();
+      return json({ error: 'gift_used' }, 409);
+    }
+    const row = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?').bind(seat.id).first<any>();
+    await sendOnce(env as MailEnv, 'confirmation', row);
+    await notifyStaffNew(env as any, row);
+    return json({ ok: true, booking: seat.id, confirmUrl: `${lang === 'it' ? '/it' : ''}/booking-confirmed?b=${seat.id}&free=1` });
+  }
+  if (free && 'expired' in free) return json({ error: 'promo_expired' }, 409);
   if (b.giftCode !== undefined && b.giftCode !== null && b.giftCode !== '') {
     if (!(await allowAttempt(env.DB, request))) return json({ error: 'too_many' }, 429);
     const code = normalizeCode(b.giftCode);

@@ -24,5 +24,7 @@ const en = lang === 'en';
       document.querySelector<HTMLElement>('[data-cancel]')!.hidden = true;
       document.querySelector<HTMLElement>('[data-cancel-gift]')!.hidden = false;
     }
+    // Prenotazione gratuita con codice (es. giveaway): niente da rimborsare
+    if (new URLSearchParams(location.search).get('free') === '1') document.querySelector<HTMLElement>('[data-cancel]')!.hidden = true;
   </script>
 </Base>

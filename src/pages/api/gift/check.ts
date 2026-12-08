@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { allowAttempt, findByCode, findPromo, giftState, normalizeCode } from '../../../lib/gift';
+import { allowAttempt, findByCode, findPromo, giftState, normalizeCode, promoUses } from '../../../lib/gift';
 import { json, envOf } from '../../../lib/http';
 export const prerender = false;
 
@@ -13,7 +13,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
   // Non è un codice regalo KOC-…: forse è un codice sconto valido sulle prenotazioni (es. DEBORAH10)
   if (!code) {
     const p = findPromo(b.code, new Date(), 'booking');
-    if (p) return 'expired' in p ? json({ error: 'promo_expired' }, 409) : json({ ok: true, promo: p });
+    if (p && 'expired' in p) return json({ error: 'promo_expired' }, 409);
+    // Codice gratuito (es. giveaway): si comporta come un regalo, con percorso e persone fissi
+    if (p && p.pct === 100) {
+      if (p.maxUses && (await promoUses(env.DB, p.code)) >= p.maxUses) return json({ error: 'used' }, 409);
+      return json({ ok: true, code: p.code, tier: p.tier, people: p.people ?? 10 });
+    }
+    if (p) return json({ ok: true, promo: { code: p.code, pct: p.pct } });
   }
   const g = code ? await findByCode(env.DB, code) : null;
   const state = giftState(g);
