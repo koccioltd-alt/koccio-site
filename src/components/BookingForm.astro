@@ -7,13 +7,13 @@ const L = lang === 'en' ? {
   terms: 'I accept the booking terms: full refund up to 48 hours before.', news: 'Send me news about Koccio events (optional).',
   pay: 'Continue to payment', total: 'Total', pickDate: 'Choose a date first', pickTime: 'Choose a time', left: 'left', full: 'full',
   proto: 'Preview: here the real site opens secure payment and holds your seats for 30 minutes.', sunday: 'Not available on this day.', wait: 'Holding your seats…', closedReason: { closed_day: 'We are closed on this day.', not_offered: 'Not available on this day.', bookings_closed: 'Online booking is paused. Write to us and we will help.', past: 'This day is no longer bookable.' }, errors: { not_enough_seats: 'Those seats were just taken. Please choose another time.', slot_closed: 'This time is no longer available.', bad_contact: 'Please check your name and email.', pick_tier: 'Choose a path.', generic: 'Something went wrong. Please try again.', too_many: 'Too many attempts. Please try again in an hour or write to us.', gift_not_found: 'We can’t find this code. Check it and try again.', gift_used: 'This code has already been used§.', gift_expired: 'This code expired§.', gift_inactive: 'This card has not been activated yet. Write to us and we will sort it out.', gift_too_many_people: 'This gift covers fewer guests. For more seats, make a second booking for the same session.' },
-  gift: { link: 'Have a gift code?', label: 'Gift code', apply: 'Apply', checking: 'Checking…', ok: 'Gift applied: § · ¤. Covered by your gift.', g1: 'one guest', g2: 'up to two guests', remove: 'Remove', covered: 'Covered by your gift', confirm: 'Confirm booking', fewer: 'The gift is used in full even if fewer guests come.', more: 'More guests? Make a second booking for the same session.', on: ' on ' },
+  gift: { link: 'Have a gift or promo code?', label: 'Gift or promo code', promoOk: 'Code § applied: ¤% off.', promo_not_found: 'We can’t find this code. Check it and try again.', promo_expired: 'This promo code has expired.', apply: 'Apply', checking: 'Checking…', ok: 'Gift applied: § · ¤. Covered by your gift.', g1: 'one guest', g2: 'up to two guests', remove: 'Remove', covered: 'Covered by your gift', confirm: 'Confirm booking', fewer: 'The gift is used in full even if fewer guests come.', more: 'More guests? Make a second booking for the same session.', on: ' on ' },
 } : {
   title: 'Prenota questa esperienza', tier: 'Percorso', pickTier: 'Scegli un percorso', date: 'Data', time: 'Orario', people: 'Persone', name: 'Nome', email: 'Email', phone: 'Telefono (facoltativo)',
   terms: 'Accetto le condizioni di prenotazione: rimborso pieno fino a 48 ore prima.', news: 'Mandatemi novità sugli eventi Koccio (facoltativo).',
   pay: 'Continua al pagamento', total: 'Totale', pickDate: 'Scegli prima una data', pickTime: 'Scegli un orario', left: 'liberi', full: 'pieno',
   proto: 'Anteprima: sul sito vero qui si apre il pagamento sicuro e i posti restano bloccati per 30 minuti.', sunday: 'Non disponibile in questo giorno.', wait: 'Blocchiamo i tuoi posti…', closedReason: { closed_day: 'In questo giorno siamo chiusi.', not_offered: 'Non disponibile in questo giorno.', bookings_closed: 'Le prenotazioni online sono sospese. Scrivici e ti aiutiamo.', past: 'Questo giorno non è più prenotabile.' }, errors: { not_enough_seats: 'Quei posti sono appena stati presi. Scegli un altro orario.', slot_closed: 'Questo orario non è più disponibile.', bad_contact: 'Controlla nome ed email.', pick_tier: 'Scegli un percorso.', generic: 'Qualcosa non ha funzionato. Riprova.', too_many: 'Troppi tentativi. Riprova tra un’ora o scrivici.', gift_not_found: 'Non troviamo questo codice. Controllalo e riprova.', gift_used: 'Questo codice è già stato usato§.', gift_expired: 'Questo codice è scaduto§.', gift_inactive: 'Questa card non è ancora stata attivata. Scrivici e la sistemiamo.', gift_too_many_people: 'Questo regalo copre meno persone. Per altri posti fai una seconda prenotazione nello stesso turno.' },
-  gift: { link: 'Hai un codice regalo?', label: 'Codice regalo', apply: 'Applica', checking: 'Controllo…', ok: 'Regalo applicato: § · ¤. Coperto dal tuo regalo.', g1: 'una persona', g2: 'fino a due persone', remove: 'Togli', covered: 'Coperto dal tuo regalo', confirm: 'Conferma la prenotazione', fewer: 'Il regalo si usa per intero anche se venite in meno.', more: 'Siete di più? Fai una seconda prenotazione nello stesso turno.', on: ' il ' },
+  gift: { link: 'Hai un codice regalo o sconto?', label: 'Codice regalo o sconto', promoOk: 'Codice § applicato: ¤% di sconto.', promo_not_found: 'Non troviamo questo codice. Controllalo e riprova.', promo_expired: 'Questo codice sconto è scaduto.', apply: 'Applica', checking: 'Controllo…', ok: 'Regalo applicato: § · ¤. Coperto dal tuo regalo.', g1: 'una persona', g2: 'fino a due persone', remove: 'Togli', covered: 'Coperto dal tuo regalo', confirm: 'Conferma la prenotazione', fewer: 'Il regalo si usa per intero anche se venite in meno.', more: 'Siete di più? Fai una seconda prenotazione nello stesso turno.', on: ' il ' },
 };
 const termsHref = lang === 'en' ? '/booking-terms' : '/it/condizioni';
 ---
@@ -85,7 +85,16 @@ const termsHref = lang === 'en' ? '/booking-terms' : '/it/condizioni';
     const unit = () => { const t = tierInputs.find((x) => x.checked); return t ? Number(t.dataset.price) : price; };
     // Codice regalo applicato: blocca il percorso, limita le persone e porta il totale a zero
     let gift: { code: string; tier: string; people: number } | null = null;
-    const updTotal = () => { total.textContent = gift ? '€0' : `€${unit() * Number(people.value)}`; };
+    // Codice sconto applicato (es. DEBORAH10): sconto % sul prezzo a persona
+    let promo: { code: string; pct: number } | null = null;
+    const fmtEur = (n: number) => `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
+    const updTotal = () => {
+      if (gift) { total.textContent = '€0'; return; }
+      const full = unit() * Number(people.value);
+      if (!promo) { total.textContent = `€${full}`; return; }
+      const pay = (Math.round(unit() * (100 - promo.pct)) / 100) * Number(people.value);
+      total.innerHTML = `${fmtEur(pay)} <s style="opacity:.5;font-size:.6em">€${full}</s>`;
+    };
     tierInputs.forEach((x) => x.addEventListener('change', updTotal));
     // Scelta del percorso da fuori (le card nella pagina)
     form.addEventListener('pick-tier', (ev: any) => { const t = tierInputs.find((x) => x.value === ev.detail); if (t) { t.checked = true; updTotal(); } });
@@ -133,8 +142,17 @@ const termsHref = lang === 'en' ? '/booking-terms' : '/it/condizioni';
       const gBox = form.querySelector<HTMLElement>('[data-gift-box]')!, gIn = form.querySelector<HTMLInputElement>('input[name=giftCode]')!, gBtn = form.querySelector<HTMLButtonElement>('[data-gift-apply]')!;
       const gMsg = form.querySelector<HTMLElement>('[data-gift-msg]')!, gOk = form.querySelector<HTMLElement>('[data-gift-ok]')!, payLabel = form.querySelector<HTMLElement>('[data-pay-label]')!;
       const peopleOpts = [...people.options];
+      const setPromo = (p: typeof promo) => {
+        promo = p; gOpen.hidden = !!p; gBox.hidden = true; gOk.hidden = !p;
+        if (p) {
+          gOk.textContent = L.gift.promoOk.replace('§', p.code).replace('¤', String(p.pct)) + ' ';
+          const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = L.gift.remove; rm.onclick = () => { setPromo(null); gIn.value = ''; };
+          gOk.append(rm);
+        }
+        updTotal();
+      };
       const setGift = (g: typeof gift) => {
-        gift = g;
+        gift = g; promo = null;
         tierInputs.forEach((x) => { if (g) x.checked = x.value === g.tier; x.closest('label')!.classList.toggle('locked', !!g && x.value !== g.tier); x.disabled = !!g && x.value !== g.tier; });
         peopleOpts.forEach((o) => { o.hidden = o.disabled = !!g && Number(o.value) > g.people; });
         if (g) people.value = String(Math.min(Number(people.value), g.people) === Number(people.value) ? people.value : g.people);
@@ -154,8 +172,9 @@ const termsHref = lang === 'en' ? '/booking-terms' : '/it/condizioni';
         try {
           const r = await fetch('/api/gift/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: gIn.value }) });
           const j = await r.json();
-          if (j.ok) { gMsg.textContent = ''; setGift({ code: j.code, tier: j.tier, people: j.people }); }
-          else gMsg.textContent = giftErr(j) ?? L.errors.generic;
+          if (j.ok && j.promo) { gMsg.textContent = ''; setPromo(j.promo); }
+          else if (j.ok) { gMsg.textContent = ''; setGift({ code: j.code, tier: j.tier, people: j.people }); }
+          else gMsg.textContent = L.gift[j.error] ?? giftErr(j) ?? L.errors.generic;
         } catch { gMsg.textContent = L.errors.generic; }
         gBtn.disabled = false;
       };
@@ -163,7 +182,8 @@ const termsHref = lang === 'en' ? '/booking-terms' : '/it/condizioni';
       gBtn.onclick = apply;
       gIn.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); apply(); } });
       // Link dell'email o QR della card: /wine-tasting?gift=KOC-… arriva con il codice già inserito
-      const pre = new URLSearchParams(location.search).get('gift');
+      // …e /wine-tasting?promo=DEBORAH10 con il codice sconto
+      const pre = new URLSearchParams(location.search).get('gift') ?? new URLSearchParams(location.search).get('promo');
       if (pre) { gBox.hidden = false; gOpen.hidden = true; gIn.value = pre; apply().then(() => document.getElementById('book')?.scrollIntoView()); }
     }
     dateIn.addEventListener('change', render);
@@ -175,11 +195,11 @@ const termsHref = lang === 'en' ? '/booking-terms' : '/it/condizioni';
       btn.disabled = true; status.textContent = L.wait;
       const fd = new FormData(form);
       try {
-        const r = await fetch('/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ exp, lang, giftCode: gift?.code, tier: tierInputs.find((x) => x.checked)?.value, date: dateIn.value, time: chosen, people: Number(people.value), name: fd.get('name'), email: fd.get('email'), phone: fd.get('phone') || undefined, terms: fd.get('terms') === 'on', newsletter: fd.get('newsletter') === 'on' }) });
+        const r = await fetch('/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ exp, lang, giftCode: gift?.code, promo: promo?.code, tier: tierInputs.find((x) => x.checked)?.value, date: dateIn.value, time: chosen, people: Number(people.value), name: fd.get('name'), email: fd.get('email'), phone: fd.get('phone') || undefined, terms: fd.get('terms') === 'on', newsletter: fd.get('newsletter') === 'on' }) });
         const j = await r.json();
         if (j.checkoutUrl) { location.href = j.checkoutUrl; return; }
         if (j.confirmUrl) { location.href = j.confirmUrl; return; }
-        status.textContent = giftErr(j) ?? L.errors[j.error] ?? L.errors.generic; render();
+        status.textContent = L.gift[j.error] ?? giftErr(j) ?? L.errors[j.error] ?? L.errors.generic; render();
       } catch { status.textContent = L.errors.generic; }
       btn.disabled = false;
     });
