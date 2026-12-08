@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getTiers, maltaNow } from '../../../lib/booking';
-import { activateGift, discounted, findPromo, getGift, giftView, maltaToUtc, newToken, type GiftEnv } from '../../../lib/gift';
+import { activateGift, discounted, findPromo, promoUsedUp, getGift, giftView, maltaToUtc, newToken, type GiftEnv } from '../../../lib/gift';
 import { sendGiftMails } from '../../../lib/giftmail';
 import { createGiftCheckout } from '../../../lib/stripe';
 import { json, envOf } from '../../../lib/http';
@@ -22,6 +22,8 @@ export const GET: APIRoute = async ({ url, locals }) => {
     // ?promo=CODICE → il codice sconto vale? (per la pagina /gift)
     if (url.searchParams.has('promo')) {
       const p = findPromo(url.searchParams.get('promo'));
+      // un codice a usi limitati già usato si presenta come scaduto (stesso messaggio sulla pagina)
+      if (p && !('expired' in p) && (await promoUsedUp(env.DB, p.code))) return json({ error: 'promo_expired' }, 404);
       return p && !('expired' in p) ? json({ promo: p }) : json({ error: p ? 'promo_expired' : 'promo_not_found' }, 404);
     }
     return json({ tiers: (await getTiers(env.DB, EXP)).map((t) => ({ id: t.id, price: t.price_cents / 100 })) });
@@ -61,6 +63,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (typeof b.promo === 'string' && b.promo.trim()) {
     const p = findPromo(b.promo);
     if (!p || 'expired' in p) return json({ error: p ? 'promo_expired' : 'promo_not_found' }, 400);
+    if (await promoUsedUp(env.DB, p.code)) return json({ error: 'promo_expired' }, 400);
     promo = p;
   }
   const id = crypto.randomUUID(), token = newToken(), amount = discounted(tier.price_cents * people, promo?.pct ?? 0);
