@@ -114,16 +114,23 @@ export function giftView(g: Gift) {
  * Sul regalo il valore non cambia: cambia solo quanto si paga (value_cents = pagato, per ricevuta, IVA e rimborsi).
  */
 type PromoScope = 'gift' | 'booking';
-export const GIFT_PROMOS: { code: string; pct: number; until: string; on: PromoScope[] }[] = [
+// pct 100 = prenotazione gratuita: vale solo per `tier`, fino a `people` persone, al massimo `maxUses` prenotazioni attive (come un regalo)
+export const GIFT_PROMOS: { code: string; pct: number; until: string; on: PromoScope[]; tier?: string; people?: number; maxUses?: number }[] = [
   { code: 'XMAS10', pct: 10, until: '2026-12-10', on: ['gift'] },                 // lancio regalo di Natale: prima settimana (3–10/12/2026)
   { code: 'DEBORAH10', pct: 10, until: '2026-12-14', on: ['gift', 'booking'] },   // follower di Deborah Briffa (8/12/2026)
   { code: 'DEBORAH20', pct: 20, until: '2026-12-24', on: ['gift', 'booking'] },   // Deborah Briffa (8/12/2026)
+  { code: 'DEBGIVEAWAY2', pct: 100, until: '2026-12-31', on: ['booking'], tier: 'maltese', people: 2, maxUses: 1 }, // vincitore giveaway Deborah: Maltese per 2, gratis
 ];
 export function findPromo(raw: unknown, now = new Date(), scope: PromoScope = 'gift') {
   if (typeof raw !== 'string') return null;
   const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
   const p = GIFT_PROMOS.find((x) => x.code === code && x.on.includes(scope));
   if (!p) return null;
-  return now < maltaToUtc(p.until, '23:59') ? { code: p.code, pct: p.pct } : { code: p.code, pct: 0, expired: true as const };
+  return now < maltaToUtc(p.until, '23:59') ? { code: p.code, pct: p.pct, tier: p.tier, people: p.people, maxUses: p.maxUses } : { code: p.code, pct: 0, expired: true as const };
+}
+/** Prenotazioni attive (in attesa o confermate) fatte con un codice sconto: per i codici a uso limitato */
+export async function promoUses(db: D1Database, code: string) {
+  const r = await db.prepare("SELECT COUNT(*) AS n FROM bookings WHERE status IN ('hold','paid') AND note LIKE ?").bind(`promo ${code} %`).first<{ n: number }>();
+  return r?.n ?? 0;
 }
 export const discounted = (cents: number, pct: number) => Math.round((cents * (100 - pct)) / 100);

@@ -37,7 +37,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   let refunded = 0;
   // Regalo: se si cancella in tempo il codice torna valido (nessun movimento di denaro)
   const giftBack = !!b.gift_id && terms.refundable && (await restoreGift(env.DB, b.gift_id, b.id));
-  if (!b.gift_id && terms.refundable && env.STRIPE_SECRET_KEY) {
+  if (!b.gift_id && b.stripe_payment_intent && b.amount_cents > 0 && terms.refundable && env.STRIPE_SECRET_KEY) {
     try { await refund(env, b.stripe_payment_intent); refunded = b.amount_cents; }
     catch { await env.DB.prepare("UPDATE bookings SET note = COALESCE(note,'') || ' [RIMBORSO NON RIUSCITO: farlo da Stripe]' WHERE id = ?").bind(b.id).run(); }
     await env.DB.prepare('UPDATE bookings SET refunded_cents = ? WHERE id = ?').bind(refunded, b.id).run();
