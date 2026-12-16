@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { allowAttempt, findByCode, findPromo, giftState, normalizeCode, promoUses } from '../../../lib/gift';
 import { json, envOf } from '../../../lib/http';
+import { getPartner } from '../../../lib/partners';
 export const prerender = false;
 
 // POST /api/gift/check { code } → il codice è valido? Per quale percorso e quante persone?
@@ -20,6 +21,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return json({ ok: true, code: p.code, tier: p.tier, people: p.people ?? 10 });
     }
     if (p) return json({ ok: true, promo: { code: p.code, pct: p.pct } });
+    // Codice di una struttura partner: nessuno sconto, solo tracciamento
+    const partner = !p ? await getPartner(env.DB, b.code) : null;
+    if (partner) return json({ ok: true, partner: { code: partner.code, name: partner.name } });
   }
   const g = code ? await findByCode(env.DB, code) : null;
   const state = giftState(g);
