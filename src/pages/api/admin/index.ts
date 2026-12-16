@@ -6,6 +6,8 @@ import { runMailJobs, sendOnce, sendTestEmail, type MailEnv } from '../../../lib
 import { addMonths, genCode, giftMonths, newToken, restoreGift, type Gift, type GiftEnv } from '../../../lib/gift';
 import { runGiftJobs, sendGiftMails } from '../../../lib/giftmail';
 import { abStats, visitStats } from '../../../lib/visits';
+import { normPartner, renderStatement, statement, prevMonth, type Partner } from '../../../lib/partners';
+import { deliver } from '../../../lib/mail';
 export const prerender = false;
 
 // GET /api/admin?date=YYYY-MM-DD → tutto quello che serve al backoffice per quel giorno
@@ -17,7 +19,7 @@ export const GET: APIRoute = async ({ request, url, locals }) => {
   const experiences = await Promise.all((await listExperiences(env.DB)).map(async (e) => ({ ...e, tiers: await getTiers(env.DB, e.id, true) })));
   const days = [];
   for (const e of experiences) days.push({ exp: e.id, ...(await availability(env.DB, e, date)), overrides: (await env.DB.prepare('SELECT time, closed, blocked, note FROM slot_overrides WHERE experience_id = ? AND date = ?').bind(e.id, date).all()).results });
-  const bookings = (await env.DB.prepare("SELECT id, experience_id, date, time, people, name, email, phone, lang, status, source, amount_cents, arrived, note, created_at, tier, gift_id, (SELECT gc.code FROM gift_codes gc WHERE gc.id = bookings.gift_id) AS gift_code, (SELECT group_concat(kind || ':' || status) FROM email_log l WHERE l.booking_id = bookings.id) AS mails FROM bookings WHERE date = ? AND status IN ('hold','paid') ORDER BY time, created_at").bind(date).all()).results;
+  const bookings = (await env.DB.prepare("SELECT id, experience_id, date, time, people, name, email, phone, lang, status, source, amount_cents, arrived, note, created_at, tier, gift_id, partner, (SELECT gc.code FROM gift_codes gc WHERE gc.id = bookings.gift_id) AS gift_code, (SELECT group_concat(kind || ':' || status) FROM email_log l WHERE l.booking_id = bookings.id) AS mails FROM bookings WHERE date = ? AND status IN ('hold','paid') ORDER BY time, created_at").bind(date).all()).results;
   const hours = (await env.DB.prepare('SELECT * FROM hours ORDER BY dow').all()).results;
   const closures = (await env.DB.prepare('SELECT * FROM closures WHERE date >= ? ORDER BY date').bind(maltaNow().date).all()).results;
   // Regali: tutto tranne i non pagati. Lo stato 'expired' è calcolato (attivo ma oltre la scadenza).
@@ -27,7 +29,18 @@ export const GET: APIRoute = async ({ request, url, locals }) => {
     FROM gift_codes g WHERE g.status <> 'pending' ORDER BY g.created_at DESC LIMIT 300`).all()).results;
   const visits = await visitStats(env.DB, 'gift', 7).catch(() => null);
   const ab = await abStats(env.DB).catch(() => null);
-  return json({ date, today: maltaNow().date, experiences, days, bookings, hours, closures, gifts, giftMonths: giftMonths(env as GiftEnv), visits, ab, now: new Date().toISOString() });
+  // Strutture partner: saldo, maturato nel mese in corso e nel mese prima, prenotazioni future
+  const ym = maltaNow().date.slice(0, 7);
+  const plist = (await env.DB.prepare('SELECT * FROM partners ORDER BY active DESC, created_at').all<Partner>().catch(() => ({ results: [] as Partner[] }))).results;
+  const partners = [];
+  for (const pt of plist) {
+    const cur = await statement(env.DB, pt.code, ym), prev = await statement(env.DB, pt.code, prevMonth(ym));
+    const clicks = (await env.DB.prepare("SELECT COUNT(*) AS n FROM page_events WHERE page = 'partner' AND val = ?").bind(pt.code).first<{ n: number }>().catch(() => null))?.n ?? 0;
+    const recent = (await env.DB.prepare("SELECT id, date, time, people, name, tier, amount_cents, refunded_cents, status, partner_pct FROM bookings WHERE partner = ? AND status IN ('paid','cancelled') ORDER BY date DESC, time DESC LIMIT 30").bind(pt.code).all()).results;
+    const payouts = (await env.DB.prepare('SELECT * FROM partner_payouts WHERE code = ? ORDER BY paid_at DESC').bind(pt.code).all()).results;
+    partners.push({ ...pt, clicks, balance: cur.balance, earned: cur.earned, paid: cur.paid, month: cur.month, prevMonth: prev.month, upcoming: cur.upcoming, recent, payouts });
+  }
+  return json({ partners, date, today: maltaNow().date, experiences, days, bookings, hours, closures, gifts, giftMonths: giftMonths(env as GiftEnv), visits, ab, now: new Date().toISOString() });
 };
 
 // POST /api/admin { action, ... }
@@ -108,6 +121,34 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (a.refund && b.gift_id) await restoreGift(db, b.gift_id, b.id); // prenotazione con regalo: "rimborso" = il codice torna valido
       if (a.refund && b.stripe_payment_intent && env.STRIPE_SECRET_KEY) { try { await refund(env, b.stripe_payment_intent); } catch { return json({ error: 'refund_failed' }, 502); } }
       await db.prepare("UPDATE bookings SET status = 'cancelled', note = COALESCE(note,'') || ? WHERE id = ?").bind(` [annullata da ${who}]`, b.id).run(); return ok();
+    }
+    case 'partner_save': { // aggiunge o modifica una struttura partner (codice = link kocciovalletta.com/p/CODICE)
+      const code = normPartner(a.code); const name = typeof a.name === 'string' ? a.name.trim().slice(0, 80) : '';
+      const email = typeof a.email === 'string' ? a.email.trim().slice(0, 120) : ''; const pct = Number(a.pct ?? 10);
+      if (!code || !name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !Number.isInteger(pct) || pct < 0 || pct > 50) return bad();
+      await db.prepare(`INSERT INTO partners (code, name, email, contact, pct, active, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(code) DO UPDATE SET name = excluded.name, email = excluded.email, contact = excluded.contact, pct = excluded.pct, active = excluded.active, note = excluded.note`)
+        .bind(code, name, email, typeof a.contact === 'string' ? a.contact.trim().slice(0, 80) || null : null, pct, a.active === false ? 0 : 1, typeof a.note === 'string' ? a.note.trim().slice(0, 200) || null : null, new Date().toISOString()).run();
+      return json({ ok: true, code });
+    }
+    case 'partner_payout': { // cash out concordato con la struttura: scala dal saldo
+      const code = normPartner(a.code); const cents = Math.round(Number(a.amount) * 100);
+      if (!code || !Number.isFinite(cents) || cents <= 0 || cents > 1000000) return bad();
+      if (!(await db.prepare('SELECT 1 FROM partners WHERE code = ?').bind(code).first())) return bad('unknown_partner');
+      await db.prepare('INSERT INTO partner_payouts (id, code, amount_cents, paid_at, note) VALUES (?, ?, ?, ?, ?)').bind(crypto.randomUUID(), code, cents, new Date().toISOString(), typeof a.note === 'string' ? a.note.trim().slice(0, 120) || null : null).run();
+      return ok();
+    }
+    case 'partner_payout_delete': {
+      await db.prepare('DELETE FROM partner_payouts WHERE id = ?').bind(String(a.id ?? '')).run(); return ok();
+    }
+    case 'partner_statement_test': { // anteprima del riepilogo mensile: arriva a noi, non alla struttura
+      const code = normPartner(a.code); const pt = code ? await db.prepare('SELECT * FROM partners WHERE code = ?').bind(code).first<Partner>() : null;
+      if (!pt) return bad('unknown_partner');
+      const ym = /^\d{4}-\d{2}$/.test(a.month ?? '') ? a.month : prevMonth(maltaNow().date.slice(0, 7));
+      const to = (typeof a.to === 'string' && a.to.includes('@') ? a.to : (env as any).ADMIN_EMAILS?.split(',')[0] || 'koccioltd@gmail.com').trim();
+      const st = await statement(db, pt.code, ym);
+      const r = await deliver(env as MailEnv, `test-${pt.code}-${ym}-${Date.now()}`, 'partner_statement_test', to, () => { const m = renderStatement(env as MailEnv, pt, st); return { ...m, subject: '[PREVIEW] ' + m.subject }; });
+      return json({ ok: true, status: r, to });
     }
     case 'gift_batch': { // card fisiche: N codici senza acquisto online, da attivare alla consegna
       const n = Number(a.count), people = Number(a.people);

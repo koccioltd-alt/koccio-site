@@ -5,6 +5,7 @@ import { notifyStaffNew, sendOnce, type MailEnv } from '../../../lib/mail';
 import { activateGift, type GiftEnv } from '../../../lib/gift';
 import { sendGiftMails } from '../../../lib/giftmail';
 import { sendPurchase } from '../../../lib/meta';
+import { notifyPartnerBooking } from '../../../lib/partners';
 export const prerender = false;
 
 // Webhook Stripe: prenotazioni e regali. Conferma su checkout.session.completed, libera i posti su checkout.session.expired. Idempotente.
@@ -38,7 +39,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // Se il blocco era già scaduto ma Stripe ha incassato, la prenotazione vale comunque: lo staff la vede in /admin
     await env.DB.prepare("UPDATE bookings SET status = 'paid', expires_at = NULL, stripe_payment_intent = ? WHERE id = ? AND status IN ('hold','expired')").bind(s.payment_intent ?? null, id).run();
     const b = await env.DB.prepare("SELECT * FROM bookings WHERE id = ? AND status = 'paid'").bind(id).first<any>();
-    if (b) { await sendOnce(env as MailEnv, 'confirmation', b); await notifyStaffNew(env as any, b); await sendPurchase(env as any, s, { eventId: 'booking-' + id, contentName: 'Wine tasting', contentId: b.experience_id }); } // idempotente: Stripe può ripetere l'evento
+    if (b) { await sendOnce(env as MailEnv, 'confirmation', b); await notifyStaffNew(env as any, b); await notifyPartnerBooking(env as MailEnv, b); await sendPurchase(env as any, s, { eventId: 'booking-' + id, contentName: 'Wine tasting', contentId: b.experience_id }); } // idempotente: Stripe può ripetere l'evento
   } else if (ev.type === 'checkout.session.expired') {
     await env.DB.prepare("UPDATE bookings SET status = 'expired' WHERE id = ? AND status = 'hold'").bind(id).run();
   }

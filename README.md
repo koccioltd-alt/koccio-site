@@ -46,3 +46,10 @@ Email di conferma e promemoria (Gmail API), cancellazione self-service con rimbo
 - Email (Resend): al destinatario subito o alle 08:00 di Malta del giorno scelto, ricevuta con IVA 18% a chi compra, avviso allo staff. Senza `RESEND_API_KEY` restano in coda e partono dal cron appena la chiave c'è.
 - Backoffice, pannello "Regali": elenco, card fisiche (nascono "da attivare", i mesi partono dall'attivazione), proroga, annulla/rimborsa, rimanda email, export CSV con IVA.
 - Test locale: come sopra, poi `/gift`. Con `DEV_AUTOCONFIRM=1` e senza chiave Stripe il regalo si attiva subito.
+
+## Strutture partner (aggiunte 16/12/2026)
+Hotel, B&B e gestori di appartamenti che mandano ospiti al wine tasting. **Nessuno sconto all'ospite**: la struttura guadagna la sua % (di base 10%) su quanto paga l'ospite.
+- Tabelle `partners` e `partner_payouts`, colonne `bookings.partner` / `partner_pct` (migrazione 0008). Il primo partner, BOUTIQUE248, è già nella migrazione.
+- Link e QR: `/p/CODICE` (`src/pages/p/[code].ts`) ricorda la struttura per 30 giorni (cookie `koccio_partner`) e apre `/wine-tasting`. Il codice si può anche scrivere nel campo "gift or promo code".
+- Email (`src/lib/partners.ts`): `partner_new` a ogni prenotazione pagata (nome ospite, percorso, persone, commissione); `partner_statement` il 1° del mese dalle 09:00 di Malta con il riepilogo del mese prima (solo degustazioni già fatte, annullate escluse). Per il cash out la struttura risponde all'email (reply-to koccioltd@gmail.com).
+- Backoffice, pannello "Strutture partner": aggiungi/modifica/sospendi, saldo da pagare, prenotazioni, "Segna cash out" (scala dal saldo), anteprima del riepilogo mandata a noi.

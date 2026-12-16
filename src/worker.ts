@@ -1,10 +1,11 @@
-// Entry del Worker: le richieste HTTP vanno ad Astro, il cron (ogni 5 minuti) libera i blocchi scaduti e manda le email (prenotazioni e regali programmati).
+// Entry del Worker: le richieste HTTP vanno ad Astro, il cron (ogni 5 minuti) libera i blocchi scaduti e manda le email (prenotazioni, regali programmati, riepilogo mensile dei partner).
 import type { SSRManifest } from 'astro';
 import { App } from 'astro/app';
 import { handle } from '@astrojs/cloudflare/handler';
 import { expireHolds } from './lib/booking';
 import { runMailJobs, type MailEnv } from './lib/mail';
 import { runGiftJobs } from './lib/giftmail';
+import { runPartnerJobs } from './lib/partners';
 import { AB_PATH, serveGift } from './lib/ab';
 
 export function createExports(manifest: SSRManifest) {
@@ -19,7 +20,7 @@ export function createExports(manifest: SSRManifest) {
         return handle(manifest, app, request as any, env, ctx);
       },
       async scheduled(_c: any, env: MailEnv, ctx: any) {
-        ctx.waitUntil((async () => { await expireHolds(env.DB); await runMailJobs(env); await runGiftJobs(env); })());
+        ctx.waitUntil((async () => { await expireHolds(env.DB); await runMailJobs(env); await runGiftJobs(env); await runPartnerJobs(env); })());
       },
     },
   };

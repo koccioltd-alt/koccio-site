@@ -4,6 +4,7 @@ import { createCheckout } from '../../lib/stripe';
 import { metaCtx } from '../../lib/meta';
 import { json, envOf } from '../../lib/http';
 import { notifyStaffNew, sendOnce, type MailEnv } from '../../lib/mail';
+import { getPartner, notifyPartnerBooking, partnerFromCookie } from '../../lib/partners';
 import { allowAttempt, discounted, findByCode, findPromo, giftState, normalizeCode, promoUses, redeemGift, type Gift } from '../../lib/gift';
 export const prerender = false;
 
@@ -55,11 +56,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
   // Codice sconto (es. DEBORAH10): riduce il prezzo a persona della prenotazione pagata
   let promo: { code: string; pct: number } | null = null;
+  // Struttura partner (link /p/CODICE, cookie) o codice partner scritto nel campo: nessuno sconto, solo commissione alla struttura
+  let partnerRaw: unknown = b.partner ?? partnerFromCookie(request);
   if (!gift && typeof b.promo === 'string' && b.promo.trim()) {
     const p = findPromo(b.promo, new Date(), 'booking');
-    if (!p || 'expired' in p) return json({ error: p ? 'promo_expired' : 'promo_not_found' }, 400);
-    promo = p;
+    if (!p && (await getPartner(env.DB, b.promo))) partnerRaw = b.promo;
+    else if (!p || 'expired' in p) return json({ error: p ? 'promo_expired' : 'promo_not_found' }, 400);
+    else promo = p;
   }
+  const partner = gift ? null : await getPartner(env.DB, partnerRaw).catch(() => null);
   const tiers = await getTiers(env.DB, exp.id, !!gift); // un regalo vale anche se nel frattempo il percorso è stato tolto dalla vendita
   const tier = tiers.length ? tiers.find((t) => t.id === (gift ? gift.tier : b.tier)) : undefined;
   if (tiers.length && !tier) return json({ error: 'pick_tier' }, 400);
@@ -85,6 +90,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const unitCents = discounted(tier?.price_cents ?? exp.price_cents, promo?.pct ?? 0);
   const hold = await holdSeats(env.DB, exp, { ...contact, unitCents, note: promo ? `promo ${promo.code} -${promo.pct}%` : undefined }, Number(env.HOLD_MINUTES ?? 30));
   if (!hold) return json({ error: 'not_enough_seats' }, 409);
+  if (partner) await env.DB.prepare('UPDATE bookings SET partner = ?, partner_pct = ? WHERE id = ?').bind(partner.code, partner.pct, hold.id).run();
 
   if (env.STRIPE_SECRET_KEY) {
     try {
@@ -102,6 +108,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const row = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?').bind(hold.id).first<any>();
     await sendOnce(env as MailEnv, 'confirmation', row);
     await notifyStaffNew(env as any, row);
+    await notifyPartnerBooking(env as MailEnv, row);
   }
   return json({ ok: true, booking: hold.id, demo: true, confirmUrl: `${lang === 'it' ? '/it' : ''}/booking-confirmed?b=${hold.id}` });
 };
