@@ -115,12 +115,17 @@ export function giftView(g: Gift) {
  */
 type PromoScope = 'gift' | 'booking';
 // pct 100 = prenotazione gratuita: vale solo per `tier`, fino a `people` persone, al massimo `maxUses` prenotazioni attive (come un regalo)
-export const GIFT_PROMOS: { code: string; pct: number; until: string; on: PromoScope[]; tier?: string; people?: number; maxUses?: number }[] = [
+export const GIFT_PROMOS: { code: string; pct: number; until: string; on: PromoScope[]; tier?: string; people?: number; maxUses?: number; host?: string }[] = [
   { code: 'XMAS10', pct: 10, until: '2026-12-10', on: ['gift'] },                 // lancio regalo di Natale: prima settimana (3–10/12/2026)
   { code: 'DEBORAH10', pct: 10, until: '2026-12-14', on: ['gift', 'booking'] },   // follower di Deborah Briffa (8/12/2026)
   { code: 'DEBORAH20', pct: 20, until: '2026-12-24', on: ['gift', 'booking'] },   // Deborah Briffa (8/12/2026)
   { code: 'DEBGIVEAWAY2', pct: 100, until: '2026-12-31', on: ['booking'], tier: 'maltese', people: 2, maxUses: 1 }, // vincitore giveaway Deborah: Maltese per 2, gratis
   { code: 'CINCINS5PA', pct: 100, until: '2027-06-30', on: ['booking'], tier: 'italian', people: 2, maxUses: 1 }, // biglietto di auguri di Giovanni (16/12/2026): Italiano per 2, gratis, prenotare entro 30/6/2027
+  // Prova gratuita per gli hotel che hanno risposto alla proposta partner (Giovanni 17/12/2026): Italiano per 2, gratis, prenotare entro 31/1/2027.
+  // `host` = nome dell'hotel: compare nell'oggetto dell'email di avviso allo staff ("HOTEL CODE").
+  { code: 'TRYBARRISTER', pct: 100, until: '2027-01-31', on: ['booking'], tier: 'italian', people: 2, maxUses: 1, host: 'The Barrister' },
+  { code: 'TRYCASAROOMS', pct: 100, until: '2027-01-31', on: ['booking'], tier: 'italian', people: 2, maxUses: 1, host: 'Casa Rooms' },
+  { code: 'TRY248', pct: 100, until: '2027-01-31', on: ['booking'], tier: 'italian', people: 2, maxUses: 1, host: '248 Boutique Studios' },
 ];
 export function findPromo(raw: unknown, now = new Date(), scope: PromoScope = 'gift') {
   if (typeof raw !== 'string') return null;
@@ -135,3 +140,10 @@ export async function promoUses(db: D1Database, code: string) {
   return r?.n ?? 0;
 }
 export const discounted = (cents: number, pct: number) => Math.round((cents * (100 - pct)) / 100);
+
+/** Hotel a cui appartiene un codice prova (dalla nota "promo CODICE -100%" della prenotazione), o null. */
+export function promoHost(note: unknown): { code: string; host: string } | null {
+  const m = typeof note === 'string' ? note.match(/promo ([A-Z0-9]+)/) : null;
+  const p = m ? GIFT_PROMOS.find((x) => x.code === m[1] && x.host) : undefined;
+  return p ? { code: p.code, host: p.host! } : null;
+}
