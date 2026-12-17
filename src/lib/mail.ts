@@ -1,6 +1,7 @@
 // Email automatiche agli ospiti, inviate con Resend (API REST, gira nel Worker).
 // Senza RESEND_API_KEY non parte nulla: l'invio viene registrato come "skipped" in email_log (utile in locale).
 import { maltaNow, minutesUntil, type Env } from './booking';
+import { promoHost } from './gift';
 
 export interface MailEnv extends Env {
   RESEND_API_KEY?: string; MAIL_FROM?: string; MAIL_REPLY_TO?: string; GOOGLE_REVIEW_URL?: string; TRIPADVISOR_URL?: string; REFUND_HOURS?: string;
@@ -92,8 +93,9 @@ export function render(env: MailEnv, kind: Kind, b0: B, extra: { refundable?: bo
       p(gift ? (extra.refundable ? (it ? 'Il tuo codice regalo è di nuovo valido: puoi scegliere un\'altra data quando vuoi, entro la scadenza.' : 'Your gift code is valid again: pick another date whenever you like, before it expires.') : (it ? 'Il codice regalo non torna valido perché la cancellazione è arrivata a meno di ' + rh + ' ore dall\'inizio.' : `The gift code does not come back because the cancellation came less than ${rh} hours before the start.`)) : refunded ? (it ? `Ti rimborsiamo ${eur(refunded)} sulla carta usata: di solito arriva in 5–10 giorni lavorativi.` : `We are refunding ${eur(refunded)} to your card; it usually arrives within 5–10 business days.`) : (it ? 'Non è previsto rimborso perché la cancellazione è arrivata a meno di ' + rh + ' ore dall\'inizio.' : `No refund applies because the cancellation came less than ${rh} hours before the start.`)) +
       p(it ? 'Speriamo di vederti un\'altra volta.' : 'We hope to see you another time.'));
   } else if (kind === 'staff_new') {
-    subject = `New booking: ${b.name}, ${b.date} ${b.time}, ${b.people} ${b.people === 1 ? 'guest' : 'guests'}${tierName ? ' · ' + tierName : ''}`;
-    html = layout('New booking from the website', p(`${esc(b.name)} has booked and paid for the wine tasting.`) + box([['When', esc(when)], ['Tasting', tierName || '—'], ['Guests', String(b.people)], ['Total', gift ? 'Gift (prepaid or physical card)' : eur(b.amount_cents)], ['Email', esc(b.email || '—')], ['Phone', esc((b as any).phone || '—')], ['Notes', esc((b as any).note || '—')]]) + p(`All bookings: <a href="${site(env)}/admin">${site(env)}/admin</a>`));
+    const hostCode = promoHost((b as any).note);
+    subject = `${hostCode ? `HOTEL CODE · ${hostCode.host} · ` : ''}New booking: ${b.name}, ${b.date} ${b.time}, ${b.people} ${b.people === 1 ? 'guest' : 'guests'}${tierName ? ' · ' + tierName : ''}`;
+    html = layout('New booking from the website', p(`${esc(b.name)} has booked and paid for the wine tasting.`) + box([['When', esc(when)], ['Tasting', tierName || '—'], ['Guests', String(b.people)], ['Total', gift ? 'Gift (prepaid or physical card)' : eur(b.amount_cents)], ...(hostCode ? [['Hotel code', `${esc(hostCode.code)} (${esc(hostCode.host)}), free trial`]] : []), ['Email', esc(b.email || '—')], ['Phone', esc((b as any).phone || '—')], ['Notes', esc((b as any).note || '—')]]) + p(`All bookings: <a href="${site(env)}/admin">${site(env)}/admin</a>`));
   } else {
     subject = `Online cancellation: ${b.name}, ${b.date} ${b.time}, ${b.people} ${b.people === 1 ? 'guest' : 'guests'}`;
     html = layout('Cancelled on the website', p(`${esc(b.name)} (${esc(b.email)}) cancelled their wine tasting online.`) + box([['When', esc(when)], ['Tasting', tierName || '—'], ['Guests', String(b.people)], ['Refund', gift ? (extra.refundable ? 'gift code valid again' : 'none (gift used up)') : (b.refunded_cents ?? 0) ? eur(b.refunded_cents!) : 'none']]) + p('The seat is already available again on the website.'));
