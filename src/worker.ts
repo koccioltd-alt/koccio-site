@@ -6,6 +6,7 @@ import { expireHolds } from './lib/booking';
 import { runMailJobs, type MailEnv } from './lib/mail';
 import { runGiftJobs } from './lib/giftmail';
 import { runPartnerJobs } from './lib/partners';
+import { refundClosedDays } from './lib/closedays';
 import { AB_PATH, serveGift } from './lib/ab';
 
 export function createExports(manifest: SSRManifest) {
@@ -20,7 +21,7 @@ export function createExports(manifest: SSRManifest) {
         return handle(manifest, app, request as any, env, ctx);
       },
       async scheduled(_c: any, env: MailEnv, ctx: any) {
-        ctx.waitUntil((async () => { await expireHolds(env.DB); await runMailJobs(env); await runGiftJobs(env); await runPartnerJobs(env); })());
+        ctx.waitUntil((async () => { await expireHolds(env.DB); try { await refundClosedDays(env as any); } catch { /* non blocca le email */ } await runMailJobs(env); await runGiftJobs(env); await runPartnerJobs(env); })());
       },
     },
   };
