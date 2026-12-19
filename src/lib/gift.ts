@@ -115,11 +115,13 @@ export function giftView(g: Gift) {
  */
 type PromoScope = 'gift' | 'booking';
 // pct 100 = prenotazione gratuita: vale solo per `tier`, fino a `people` persone, al massimo `maxUses` prenotazioni attive (come un regalo)
-export const GIFT_PROMOS: { code: string; pct: number; until: string; on: PromoScope[]; tier?: string; people?: number; maxUses?: number; host?: string }[] = [
+export const GIFT_PROMOS: { code: string; pct: number; until: string; on: PromoScope[]; tier?: string; people?: number; maxUses?: number; host?: string; lastDay?: string }[] = [
   { code: 'XMAS10', pct: 10, until: '2026-12-10', on: ['gift'] },                 // lancio regalo di Natale: prima settimana (3–10/12/2026)
   { code: 'DEBORAH10', pct: 10, until: '2026-12-14', on: ['gift', 'booking'] },   // follower di Deborah Briffa (8/12/2026)
   { code: 'DEBORAH20', pct: 20, until: '2026-12-24', on: ['gift', 'booking'] },   // Deborah Briffa (8/12/2026)
   { code: 'DEBGIVEAWAY2', pct: 100, until: '2026-12-31', on: ['booking'], tier: 'maltese', people: 2, maxUses: 1 }, // vincitore giveaway Deborah: Maltese per 2, gratis
+  // Giovanni 19/12/2026: Maltese per 2, gratis, 1 uso, da prenotare E fare entro il 31/12/2026 (`lastDay` = ultimo giorno del wine tasting)
+  { code: 'MALTA2P4QB', pct: 100, until: '2026-12-31', lastDay: '2026-12-31', on: ['booking'], tier: 'maltese', people: 2, maxUses: 1 },
   { code: 'CINCINS5PA', pct: 100, until: '2027-06-30', on: ['booking'], tier: 'italian', people: 2, maxUses: 1 }, // biglietto di auguri di Giovanni (16/12/2026): Italiano per 2, gratis, prenotare entro 30/6/2027
   // Prova gratuita per gli hotel che hanno risposto alla proposta partner (Giovanni 17/12/2026): Italiano per 2, gratis, prenotare entro 31/1/2027.
   // `host` = nome dell'hotel: compare nell'oggetto dell'email di avviso allo staff ("HOTEL CODE").
@@ -132,7 +134,7 @@ export function findPromo(raw: unknown, now = new Date(), scope: PromoScope = 'g
   const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
   const p = GIFT_PROMOS.find((x) => x.code === code && x.on.includes(scope));
   if (!p) return null;
-  return now < maltaToUtc(p.until, '23:59') ? { code: p.code, pct: p.pct, tier: p.tier, people: p.people, maxUses: p.maxUses } : { code: p.code, pct: 0, expired: true as const };
+  return now < maltaToUtc(p.until, '23:59') ? { code: p.code, pct: p.pct, tier: p.tier, people: p.people, maxUses: p.maxUses, lastDay: p.lastDay } : { code: p.code, pct: 0, expired: true as const };
 }
 /** Prenotazioni attive (in attesa o confermate) fatte con un codice sconto: per i codici a uso limitato */
 export async function promoUses(db: D1Database, code: string) {

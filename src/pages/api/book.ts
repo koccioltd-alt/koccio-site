@@ -29,6 +29,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (free && !('expired' in free) && free.pct === 100) {
     if (people > (free.people ?? 10)) return json({ error: 'gift_too_many_people', people: free.people }, 409);
     if (free.maxUses && (await promoUses(env.DB, free.code)) >= free.maxUses) return json({ error: 'gift_used' }, 409);
+    if (free.lastDay && b.date > free.lastDay) return json({ error: 'gift_too_late', at: free.lastDay }, 409);
     const tier = free.tier ? (await getTiers(env.DB, exp.id, true)).find((t) => t.id === free.tier) : undefined;
     const day = await availability(env.DB, exp, b.date);
     const slot = day.slots.find((s) => s.time === b.time);
