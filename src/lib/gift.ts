@@ -119,6 +119,7 @@ export const GIFT_PROMOS: { code: string; pct: number; until: string; on: PromoS
   { code: 'XMAS10', pct: 10, until: '2026-12-10', on: ['gift'] },                 // lancio regalo di Natale: prima settimana (3–10/12/2026)
   { code: 'DEBORAH10', pct: 10, until: '2026-12-14', on: ['gift', 'booking'] },   // follower di Deborah Briffa (8/12/2026)
   { code: 'DEBORAH20', pct: 20, until: '2026-12-24', on: ['gift', 'booking'] },   // Deborah Briffa (8/12/2026)
+  { code: 'XMASGIFT20', pct: 20, until: '2026-12-24', on: ['gift'] },             // Giovanni 24/12/2026: vale anche sui buoni regalo (su Wine Notes è un promo code Stripe a parte)
   { code: 'DEBGIVEAWAY2', pct: 100, until: '2026-12-31', on: ['booking'], tier: 'maltese', people: 2, maxUses: 1 }, // vincitore giveaway Deborah: Maltese per 2, gratis
   // Giovanni 19/12/2026: Maltese per 2, gratis, 1 uso, da prenotare E fare entro il 31/12/2026 (`lastDay` = ultimo giorno del wine tasting)
   { code: 'MALTA2P4QB', pct: 100, until: '2026-12-31', lastDay: '2026-12-31', on: ['booking'], tier: 'maltese', people: 2, maxUses: 1 },
