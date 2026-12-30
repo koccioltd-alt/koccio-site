@@ -124,6 +124,8 @@ export const GIFT_PROMOS: { code: string; pct: number; until: string; on: PromoS
   // Giovanni 19/12/2026: Maltese per 2, gratis, 1 uso, da prenotare E fare entro il 31/12/2026 (`lastDay` = ultimo giorno del wine tasting)
   { code: 'MALTA2P4QB', pct: 100, until: '2026-12-31', lastDay: '2026-12-31', on: ['booking'], tier: 'maltese', people: 2, maxUses: 1 },
   { code: 'CINCINS5PA', pct: 100, until: '2027-06-30', on: ['booking'], tier: 'italian', people: 2, maxUses: 1 }, // biglietto di auguri di Giovanni (16/12/2026): Italiano per 2, gratis, prenotare entro 30/6/2027
+  // Giovanni 30/12/2026: Italiano per 2, gratis, 1 uso, wine tasting da fare entro il 31/3/2027
+  { code: 'IDAN7QX4M', pct: 100, until: '2027-03-31', lastDay: '2027-03-31', on: ['booking'], tier: 'italian', people: 2, maxUses: 1 },
   // Prova gratuita per gli hotel che hanno risposto alla proposta partner (Giovanni 17/12/2026): Italiano per 2, gratis, prenotare entro 31/1/2027.
   // `host` = nome dell'hotel: compare nell'oggetto dell'email di avviso allo staff ("HOTEL CODE").
   { code: 'TRYBARRISTER', pct: 100, until: '2027-01-31', on: ['booking'], tier: 'italian', people: 2, maxUses: 1, host: 'The Barrister' },
