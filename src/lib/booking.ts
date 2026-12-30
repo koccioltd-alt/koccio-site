@@ -51,12 +51,15 @@ export async function expireHolds(db: D1Database) {
 const TAKEN_SQL = `COALESCE((SELECT SUM(people) FROM bookings b WHERE b.experience_id = ?1 AND b.date = ?2 AND b.time = ?3 AND b.status IN ('hold','paid')),0)
   + COALESCE((SELECT blocked FROM slot_overrides o WHERE o.experience_id = ?1 AND o.date = ?2 AND o.time = ?3),0)`;
 
+// Aperture straordinarie: date fuori dai giorni normali in cui l'esperienza è prenotabile con i turni soliti.
+const EXTRA_DATES: Record<string, string[]> = { 'wine-tasting': ['2027-01-02'] };
+
 export type DayState = { open: boolean; reason?: 'closed_day' | 'not_offered' | 'bookings_closed' | 'past'; slots: { time: string; left: number; closed: boolean }[] };
 
 export async function availability(db: D1Database, exp: Experience, date: string, now = new Date()): Promise<DayState> {
   await expireHolds(db);
   if (!exp.bookings_open) return { open: false, reason: 'bookings_closed', slots: [] };
-  if (!exp.days.includes(dow(date))) return { open: false, reason: 'not_offered', slots: [] };
+  if (!exp.days.includes(dow(date)) && !EXTRA_DATES[exp.id]?.includes(date)) return { open: false, reason: 'not_offered', slots: [] };
   const closure = await db.prepare("SELECT 1 FROM closures WHERE date = ? AND experience_id IN ('*', ?)").bind(date, exp.id).first();
   if (closure) return { open: false, reason: 'closed_day', slots: [] };
   const slots = [];
