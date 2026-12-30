@@ -14,6 +14,7 @@ export const routes = {
   manage: { en: '/manage-booking', it: '/it/gestisci-prenotazione' },
   gift: { en: '/gift', it: '/it/regala' },
   giftCard: { en: '/gift-card', it: '/it/regalo-card' },
+  fortFitness: { en: '/fort-fitness', it: '/fort-fitness' }, // pagina riservata agli iscritti Fort Fitness, solo in inglese
   giftTerms: { en: '/gift-terms', it: '/it/condizioni-regalo' },
 } as const;
 export type RouteKey = keyof typeof routes;

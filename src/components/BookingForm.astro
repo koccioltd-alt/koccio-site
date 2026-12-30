@@ -1,7 +1,10 @@
 ---
 import type { Lang } from '../i18n';
-interface Props { lang: Lang; experience: string; price: number; slots: string[]; capacity: number; days: number[]; tiers?: { id: string; price: number; name: { en: string; it: string } }[] }
-const { lang, experience, price, slots, capacity, days, tiers = [] } = Astro.props;
+interface Props { lang: Lang; experience: string; price: number; slots: string[]; capacity: number; days: number[]; tiers?: { id: string; price: number; name: { en: string; it: string } }[]; promo?: { code: string; pct: number } }
+const { lang, experience, price, slots, capacity, days, tiers = [], promo } = Astro.props;
+// Sconto già compreso nella pagina (es. /fort-fitness): niente campo codice, prezzi già ridotti
+const eur = (n: number) => `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
+const net = (n: number) => Math.round(n * (100 - (promo?.pct ?? 0))) / 100;
 const L = lang === 'en' ? {
   title: 'Book this experience', tier: 'Path', pickTier: 'Choose a path', date: 'Date', time: 'Time', people: 'People', name: 'Name', email: 'Email', phone: 'Phone (optional)',
   terms: 'I accept the booking terms: full refund up to 48 hours before.', news: 'Send me news about Koccio events (optional).',
@@ -17,15 +20,15 @@ const L = lang === 'en' ? {
 };
 const termsHref = lang === 'en' ? '/booking-terms' : '/it/condizioni';
 ---
-<form class="form" data-booking data-exp={experience} data-price={price} data-slots={JSON.stringify(slots)} data-capacity={capacity} data-i18n={JSON.stringify(L)} data-lang={lang} data-days={JSON.stringify(days)} novalidate>
+<form class="form" data-booking data-exp={experience} data-price={price} data-slots={JSON.stringify(slots)} data-capacity={capacity} data-i18n={JSON.stringify(L)} data-lang={lang} data-days={JSON.stringify(days)} data-promo={promo ? JSON.stringify(promo) : undefined} novalidate>
   <h2 class="h3">{L.title}</h2>
   {tiers.length > 0 && <fieldset>
     <legend>{L.tier}</legend>
     <div class="tiers">{tiers.map((t, i) => (
-      <label class="tier"><input type="radio" name="tier" value={t.id} data-price={t.price} checked={i === 0} /><span><b>{t.name[lang]}</b><i data-tier-price>€{t.price}</i></span></label>
+      <label class="tier"><input type="radio" name="tier" value={t.id} data-price={t.price} checked={i === 0} /><span><b>{t.name[lang]}</b><i data-tier-price>{promo ? <>{eur(net(t.price))} <s style="opacity:.5">{eur(t.price)}</s></> : `€${t.price}`}</i></span></label>
     ))}</div>
   </fieldset>}
-  {tiers.length > 0 && <div data-giftwrap>
+  {tiers.length > 0 && !promo && <div data-giftwrap>
     <button type="button" class="giftlink" data-gift-open>{L.gift.link}</button>
     <div data-gift-box hidden>
       <label for={`g-${experience}`}>{L.gift.label}</label>
@@ -48,7 +51,7 @@ const termsHref = lang === 'en' ? '/booking-terms' : '/it/condizioni';
     </div>
     <div>
       <label>{L.total}</label>
-      <p class="tot" data-total>€{(tiers[0]?.price ?? price) * 2}</p>
+      <p class="tot" data-total>{eur(net(tiers[0]?.price ?? price) * 2)}{promo && <> <s style="opacity:.5;font-size:.6em">{eur((tiers[0]?.price ?? price) * 2)}</s></>}</p>
     </div>
   </div>
   <label for={`n-${experience}`}>{L.name}</label>
@@ -86,7 +89,7 @@ const termsHref = lang === 'en' ? '/booking-terms' : '/it/condizioni';
     // Codice regalo applicato: blocca il percorso, limita le persone e porta il totale a zero
     let gift: { code: string; tier: string; people: number } | null = null;
     // Codice sconto applicato (es. DEBORAH10): sconto % sul prezzo a persona
-    let promo: { code: string; pct: number } | null = null;
+    let promo: { code: string; pct: number } | null = form.dataset.promo ? JSON.parse(form.dataset.promo) : null;
     // Codice di una struttura partner (hotel/B&B): nessuno sconto, serve solo a sapere chi ha mandato l'ospite
     let partner: string | null = null;
     const fmtEur = (n: number) => `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
@@ -113,7 +116,7 @@ const termsHref = lang === 'en' ? '/booking-terms' : '/it/condizioni';
           if (r.ok && (r.headers.get('content-type') ?? '').includes('json')) {
             const j = await r.json();
             // prezzi aggiornati dal backoffice
-            for (const t of j.tiers ?? []) { const inp = tierInputs.find((x) => x.value === t.id); if (inp) { inp.dataset.price = String(t.price); inp.parentElement!.querySelector('[data-tier-price]')!.textContent = `€${t.price}`; } }
+            for (const t of j.tiers ?? []) { const inp = tierInputs.find((x) => x.value === t.id); if (inp) { inp.dataset.price = String(t.price); inp.parentElement!.querySelector('[data-tier-price]')!.innerHTML = form.dataset.promo ? `${fmtEur(Math.round(t.price * (100 - promo!.pct)) / 100)} <s style="opacity:.5">€${t.price}</s>` : `€${t.price}`; } }
             updTotal();
             return j;
           }

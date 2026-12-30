@@ -56,7 +56,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (people > gift!.people) return json({ error: 'gift_too_many_people', people: gift!.people }, 409);
   }
   // Codice sconto (es. DEBORAH10): riduce il prezzo a persona della prenotazione pagata
-  let promo: { code: string; pct: number } | null = null;
+  let promo: { code: string; pct: number; back?: string } | null = null;
   // Struttura partner (link /p/CODICE, cookie) o codice partner scritto nel campo: nessuno sconto, solo commissione alla struttura
   let partnerRaw: unknown = b.partner ?? partnerFromCookie(request);
   if (!gift && typeof b.promo === 'string' && b.promo.trim()) {
