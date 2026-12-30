@@ -2,7 +2,7 @@
 import type { Env, Experience } from './booking';
 import { metaStripeFields } from './meta';
 
-export async function createCheckout(env: Env, exp: Experience, booking: { id: string; date: string; time: string; people: number; email: string; lang: string; unitCents: number; tierName?: string; promo?: { code: string; pct: number } | null }, expiresAt: string, meta: Record<string, string> | null = null) {
+export async function createCheckout(env: Env, exp: Experience, booking: { id: string; date: string; time: string; people: number; email: string; lang: string; unitCents: number; tierName?: string; promo?: { code: string; pct: number; back?: string } | null }, expiresAt: string, meta: Record<string, string> | null = null) {
   const site = env.SITE_URL ?? 'http://localhost:4321';
   const it = booking.lang === 'it';
   const name = (it ? exp.name_it : exp.name_en) + (booking.tierName ? ` ${booking.tierName}` : '') + ` · ${booking.date} ${booking.time}` + (booking.promo ? ` (${booking.promo.code} −${booking.promo.pct}%)` : '');
@@ -19,7 +19,7 @@ export async function createCheckout(env: Env, exp: Experience, booking: { id: s
     expires_at: String(Math.max(Math.floor(new Date(expiresAt).getTime() / 1000), Math.floor(Date.now() / 1000) + 30 * 60 + 5)),
     locale: it ? 'it' : 'en',
     success_url: `${site}${it ? '/it' : ''}/booking-confirmed?b=${booking.id}`,
-    cancel_url: `${site}${it ? '/it/degustazione-vini' : '/wine-tasting'}`,
+    cancel_url: `${site}${booking.promo?.back ?? (it ? '/it/degustazione-vini' : '/wine-tasting')}`,
     ...metaStripeFields(meta),
   });
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
